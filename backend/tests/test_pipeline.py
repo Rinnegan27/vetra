@@ -141,6 +141,83 @@ class TestDeterministicAnalyzers:
         assert "'zod'" not in blob and '"zod"' not in blob
         assert "@/src/helper" not in blob
 
+    def test_tsconfig_jsonc_globs_comments_and_alias_boundaries(self, tmp_path: Path) -> None:
+        tsconfig = """
+{
+  // See https://www.typescriptlang.org/tsconfig for docs /* not a comment end
+  "compilerOptions": {
+    /* Map root alias "@/*" without deleting this block */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"],
+      "env": ["./src/env.ts"],
+    },
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules"],
+}
+"""
+        (tmp_path / "tsconfig.json").write_text(tsconfig, encoding="utf-8")
+        (tmp_path / "package.json").write_text(
+            json.dumps({"name": "next-app", "dependencies": {"next": "^15.0.0", "react": "^19.0.0"}}),
+            encoding="utf-8",
+        )
+        (tmp_path / "lib").mkdir()
+        (tmp_path / "lib" / "utils.ts").write_text("export const u = 1;\n", encoding="utf-8")
+        (tmp_path / "src").mkdir()
+        (tmp_path / "src" / "env.ts").write_text("export const env = {};\n", encoding="utf-8")
+        (tmp_path / "__tests__").mkdir()
+        (tmp_path / "__tests__" / "a.test.ts").write_text(
+            "import { describe } from '@jest/globals';\nimport { u } from '@/lib/utils';\nexport const t = [describe, u];\n",
+            encoding="utf-8",
+        )
+        (tmp_path / "prisma.config.ts").write_text(
+            "import { config } from 'dotenv';\n"
+            "import { u } from '@/lib/utils';\n"
+            "import { env } from 'env';\n"
+            "import { sub } from 'env/sub';\n"
+            "import { other } from 'env-other';\n"
+            "import fs from 'node:fs';\n"
+            "export default [config, u, env, sub, other, fs];\n",
+            encoding="utf-8",
+        )
+        prof = profile_repository(tmp_path)
+        bundle = run_deterministic_analysis(prof)
+        undeclared = [f for f in bundle.findings if f.rule_id == "SLOP-UNDECLARED-IMPORT"]
+        titles = [f.title for f in undeclared]
+        assert not any("'@/" in t or "'@/*'" in t for t in titles), titles
+        assert not any("'env'" in t or "'env/sub'" in t for t in titles), titles
+        assert not any("node:fs" in t or "'fs'" in t for t in titles), titles
+        assert any("'env-other'" in t for t in titles), titles
+
+        jest = [f for f in undeclared if "@jest/globals" in f.title]
+        assert len(jest) == 1 and jest[0].severity == "low" and jest[0].slop_signal is False
+        dotenv = [f for f in undeclared if "'dotenv'" in f.title]
+        assert len(dotenv) == 1 and dotenv[0].severity == "medium" and dotenv[0].slop_signal is True
+
+    def test_tsconfig_extends_inherits_paths(self, tmp_path: Path) -> None:
+        (tmp_path / "tsconfig.base.json").write_text(
+            '{/* base */ "compilerOptions": {"paths": {"~/*": ["./src/*"]}}}',
+            encoding="utf-8",
+        )
+        (tmp_path / "tsconfig.json").write_text(
+            '{"extends": "./tsconfig.base.json", "compilerOptions": {"strict": true,},}',
+            encoding="utf-8",
+        )
+        (tmp_path / "package.json").write_text('{"name": "mono-web"}', encoding="utf-8")
+        (tmp_path / "src").mkdir()
+        (tmp_path / "src" / "a.ts").write_text("export const a = 1;\n", encoding="utf-8")
+        (tmp_path / "main.ts").write_text("import { a } from '~/a';\nexport const b = a;\n", encoding="utf-8")
+        prof = profile_repository(tmp_path)
+        bundle = run_deterministic_analysis(prof)
+        assert not [f for f in bundle.findings if f.rule_id == "SLOP-UNDECLARED-IMPORT"]
+
+    def test_strip_jsonc_preserves_strings(self) -> None:
+        from app.analyzers.js_ts import _strip_jsonc
+
+        raw = '{"url": "https://example.com/*keep*/", "s": "a\\\"//b", /* drop */ "arr": [1, 2,], // drop\n}'
+        assert json.loads(_strip_jsonc(raw)) == {"url": "https://example.com/*keep*/", "s": 'a"//b', "arr": [1, 2]}
+
     def test_duplication_and_cycles(self, tmp_path: Path) -> None:
         block = "\n".join(f"    value_{i} = compute_item({i}, factor) + offset" for i in range(12)) + "\n"
         (tmp_path / "a.py").write_text(f"import b\n\ndef run_a(factor, offset):\n{block}    return value_0\n", encoding="utf-8")

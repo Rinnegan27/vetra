@@ -34,6 +34,7 @@ import {
   Github,
   Gitlab,
   ChevronLeft,
+  Printer,
   ChevronRight,
   Cpu,
   History,
@@ -291,13 +292,13 @@ function KnowledgeGraph({ nodes, edges, selectedId, impacted, onSelect }: { node
 }
 
 /** Filterable, paginated findings list used in both workspace and report views. */
-function FindingsExplorer({ findings, selectedId, onSelect }: { findings: Finding[]; selectedId?: string; onSelect?: (id: string) => void }) {
+function FindingsExplorer({ findings, selectedId, onSelect, expandForPrint = false }: { findings: Finding[]; selectedId?: string; onSelect?: (id: string) => void; expandForPrint?: boolean }) {
   const [sev, setSev] = useState("all");
   const [cat, setCat] = useState("all");
   const [src, setSrc] = useState("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const pageSize = 10;
+  const pageSize = expandForPrint ? Math.max(1, findings.length) : 10;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -313,9 +314,9 @@ function FindingsExplorer({ findings, selectedId, onSelect }: { findings: Findin
     });
   }, [findings, sev, cat, src, query]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const totalPages = expandForPrint ? 1 : Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = expandForPrint ? 1 : Math.min(page, totalPages);
+  const pageItems = expandForPrint ? filtered : filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   function changeFilter(setter: (v: string) => void, value: string) {
     setter(value);
@@ -326,6 +327,7 @@ function FindingsExplorer({ findings, selectedId, onSelect }: { findings: Findin
 
   return (
     <div>
+      {!expandForPrint && (
       <div className="filter-bar">
         <label className="search-box">
           <Search size={14} strokeWidth={1.8} />
@@ -355,9 +357,11 @@ function FindingsExplorer({ findings, selectedId, onSelect }: { findings: Findin
           <option value="llm_only">AI found</option>
         </select>
       </div>
+      )}
       <div className="filter-summary">
-        Showing {filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length} findings
-        {filtered.length !== findings.length && ` (filtered from ${findings.length})`}
+        {expandForPrint
+          ? `All ${findings.length} findings`
+          : `Showing ${filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, filtered.length)} of ${filtered.length} findings${filtered.length !== findings.length ? ` (filtered from ${findings.length})` : ""}`}
       </div>
 
       <div className="findings">
@@ -465,7 +469,8 @@ function timeAgo(iso: string): string {
 }
 
 export default function App() {
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<View>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("print") ? "report" : "overview"));
+  const [exportingPdf, setExportingPdf] = useState<boolean>(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("print"));
   const [sourceType, setSourceType] = useState<SourceType>("github");
   const [repoUrl, setRepoUrl] = useState("https://github.com/pallets/click");
   const [branch, setBranch] = useState("");
@@ -654,6 +659,18 @@ export default function App() {
     a.href = url; a.download = `vetra-report-${report.scan.scan_id}.json`; a.click();
     URL.revokeObjectURL(url);
   }
+
+  // Expand all findings and open the browser print dialog (choose "Save as PDF" to export a PDF).
+  function exportPdf() {
+    setExportingPdf(true);
+    window.setTimeout(() => window.print(), 200);
+  }
+
+  useEffect(() => {
+    const onAfterPrint = () => setExportingPdf(false);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => window.removeEventListener("afterprint", onAfterPrint);
+  }, []);
 
   const kpis = [
     { label: "Code health", value: report.scores.health, suffix: "/100", tone: report.scores.health >= 75 ? "#5a9a74" : "#c98b2b", note: "Higher is better", icon: Activity, ringMax: 100, pct: Math.min(100, report.scores.health) },
@@ -1098,7 +1115,10 @@ export default function App() {
                 </div>
                 <div className="report-cover-right">
                   <div className={`gate-summary big ${gateFail === 0 ? "pass" : "fail"}`}>{gateFail === 0 ? <CheckCircle2 size={15} strokeWidth={1.8} /> : <AlertTriangle size={15} strokeWidth={1.8} />}{gateFail === 0 ? "Quality gate passed" : "Quality gate failed"}</div>
-                  <button className="export-btn" onClick={exportReport}><Download size={14} strokeWidth={1.7} />Export JSON</button>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }} className="report-export-actions">
+                    <button className="export-btn" onClick={exportReport}><Download size={14} strokeWidth={1.7} />Export JSON</button>
+                    <button className="export-btn" onClick={exportPdf}><Printer size={14} strokeWidth={1.7} />Export PDF</button>
+                  </div>
                 </div>
               </div>
 
@@ -1219,7 +1239,7 @@ export default function App() {
 
               <div className="report-section">
                 <div className="section-kicker">Findings ({report.findings.length})</div>
-                <FindingsExplorer key={`report-${report.scan.scan_id}`} findings={report.findings} />
+                <FindingsExplorer key={`report-${report.scan.scan_id}`} findings={report.findings} expandForPrint={exportingPdf} />
               </div>
 
               <div className="report-footer">

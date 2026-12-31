@@ -6,6 +6,7 @@ This module uses tree-sitter to parse JS/TS/JSX/TSX without executing project co
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path, PurePosixPath
 
@@ -136,30 +137,165 @@ def _is_stub_body(body_text: str) -> str | None:
     return None
 
 
+def _strip_jsonc(raw: str) -> str:
+    """Strip JSONC comments and trailing commas outside string literals."""
+    out: list[str] = []
+    i = 0
+    n = len(raw)
+    in_str = False
+    while i < n:
+        ch = raw[i]
+        if in_str:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(raw[i + 1])
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and raw[i + 1] == "/":
+            i += 2
+            while i < n and raw[i] not in "\r\n":
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and raw[i + 1] == "*":
+            end = raw.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        out.append(ch)
+        i += 1
+
+    cleaned = "".join(out)
+    out2: list[str] = []
+    i = 0
+    n = len(cleaned)
+    in_str = False
+    while i < n:
+        ch = cleaned[i]
+        if in_str:
+            out2.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out2.append(cleaned[i + 1])
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+            out2.append(ch)
+            i += 1
+            continue
+        if ch == ",":
+            j = i + 1
+            while j < n and cleaned[j] in " \t\r\n":
+                j += 1
+            if j < n and cleaned[j] in "}]":
+                i += 1
+                continue
+        out2.append(ch)
+        i += 1
+    return "".join(out2)
+
+
+def _read_tsconfig_with_extends(path: Path, seen: set[Path] | None = None) -> dict:
+    """Read a JSONC tsconfig and merge local relative 'extends' base configs."""
+    seen = set() if seen is None else seen
+    resolved = path.resolve()
+    if resolved in seen or not path.is_file():
+        return {}
+    seen.add(resolved)
+    try:
+        data = json.loads(_strip_jsonc(path.read_text(encoding="utf-8", errors="replace")))
+    except (ValueError, OSError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+
+    merged: dict = {}
+    ext = data.get("extends")
+    ext_candidates = [ext] if isinstance(ext, str) else (ext if isinstance(ext, list) else [])
+    for item in ext_candidates:
+        if not isinstance(item, str) or not item.startswith("."):
+            continue
+        base_path = (path.parent / item).resolve()
+        if base_path.is_dir():
+            base_path = base_path / "tsconfig.json"
+        elif base_path.suffix == "":
+            base_path = base_path.with_suffix(".json")
+        base_data = _read_tsconfig_with_extends(base_path, seen)
+        base_co = base_data.get("compilerOptions") or {}
+        merged_co = dict(merged.get("compilerOptions") or {})
+        for k, v in base_co.items():
+            if k == "paths" and isinstance(v, dict):
+                merged_paths = dict(merged_co.get("paths") or {})
+                merged_paths.update(v)
+                merged_co["paths"] = merged_paths
+            else:
+                merged_co.setdefault(k, v)
+        merged["compilerOptions"] = merged_co
+
+    co = data.get("compilerOptions")
+    if isinstance(co, dict):
+        merged_co = dict(merged.get("compilerOptions") or {})
+        for k, v in co.items():
+            if k == "paths" and isinstance(v, dict):
+                merged_paths = dict(merged_co.get("paths") or {})
+                merged_paths.update(v)
+                merged_co["paths"] = merged_paths
+            else:
+                merged_co[k] = v
+        merged["compilerOptions"] = merged_co
+    return merged
+
+
+_SKIP_TS_DIRS = {"node_modules", ".git", ".next", "dist", "build", "coverage", ".turbo", ".cache"}
+
+
 def _load_ts_aliases(root: Path) -> list[str]:
-    """Load path alias prefixes from tsconfig.json and jsconfig.json."""
+    """Load path alias prefixes from root and nested tsconfig.json / jsconfig.json files."""
     prefixes: set[str] = set()
-    for name in ("tsconfig.json", "jsconfig.json"):
-        p = root / name
-        if not p.is_file():
+    candidates: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in _SKIP_TS_DIRS and not d.startswith("."))
+        depth = Path(dirpath).relative_to(root).parts
+        if len(depth) >= 4:
+            dirnames[:] = []
+        for name in ("tsconfig.json", "jsconfig.json"):
+            if name in filenames:
+                candidates.append(Path(dirpath) / name)
+        if len(candidates) >= 40:
+            break
+
+    for p in sorted(set(candidates)):
+        data = _read_tsconfig_with_extends(p)
+        co = data.get("compilerOptions") or {}
+        if not isinstance(co, dict):
             continue
-        try:
-            raw = p.read_text(encoding="utf-8", errors="replace")
-            # Strip JSONC comments and trailing commas loosely.
-            raw_clean = re.sub(r"//[^\n]*", "", raw)
-            raw_clean = re.sub(r"/\*.*?\*/", "", raw_clean, flags=re.S)
-            raw_clean = re.sub(r",\s*([}\]])", r"\1", raw_clean)
-            data = json.loads(raw_clean)
-            paths = (data.get("compilerOptions", {}) or {}).get("paths", {}) or {}
+        paths = co.get("paths") or {}
+        if isinstance(paths, dict):
             for key in paths.keys():
-                prefixes.add(key.rstrip("*"))
-            base_url = (data.get("compilerOptions", {}) or {}).get("baseUrl")
-            if base_url in (".", "./", "src", "./src"):
-                # Relative non-dot imports resolve from src/.
-                prefixes.add("__baseUrl__")
-        except (ValueError, OSError):
-            continue
+                if isinstance(key, str) and key:
+                    prefixes.add(key)
+        base_url = co.get("baseUrl")
+        if base_url in (".", "./", "src", "./src"):
+            prefixes.add("__baseUrl__")
     return sorted(prefixes)
+
+
+def _matches_ts_alias(spec: str, alias_key: str) -> bool:
+    """Return True when a module specifier matches a tsconfig paths key."""
+    if "*" in alias_key:
+        return spec.startswith(alias_key.split("*", 1)[0])
+    return spec == alias_key or spec.startswith(alias_key + "/")
 
 
 def _load_workspace_packages(root: Path) -> set[str]:
@@ -189,9 +325,9 @@ def scan_js_ts(profile: RepoProfile) -> tuple[list[RawFinding], list[tuple[str, 
     max_cc: dict[str, int] = {}
 
     file_set = {rel for _, rel in profile.source_files}
-    ts_aliases = _load_ts_aliases(profile.root)
-    base_url_active = "__baseUrl__" in ts_aliases
-    ts_aliases = [a for a in ts_aliases if a != "__baseUrl__"]
+    raw_ts_aliases = _load_ts_aliases(profile.root)
+    base_url_active = "__baseUrl__" in raw_ts_aliases
+    ts_aliases = [a for a in raw_ts_aliases if a != "__baseUrl__"]
     workspace_pkgs = _load_workspace_packages(profile.root)
     decl_pkgs = profile.js_deps
 
@@ -256,7 +392,7 @@ def scan_js_ts(profile: RepoProfile) -> tuple[list[RawFinding], list[tuple[str, 
                         pkg_root = package_root_of(spec)
                         clean_root = pkg_root[5:] if pkg_root.startswith("node:") else pkg_root
                         is_builtin = pkg_root.startswith("node:") or clean_root in NODE_BUILTINS
-                        is_alias = any(spec.startswith(a) for a in ts_aliases)
+                        is_alias = any(_matches_ts_alias(spec, a) for a in ts_aliases)
                         is_workspace = pkg_root in workspace_pkgs or spec in workspace_pkgs
                         # Next.js / CSS / asset imports or known tsconfig baseUrl dirs.
                         is_asset = spec.endswith((".css", ".scss", ".svg", ".png", ".jpg", ".json")) or spec.startswith(("styles/", "public/"))

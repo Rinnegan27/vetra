@@ -87,6 +87,15 @@ curl -X POST http://127.0.0.1:8000/api/scans \
 
 Poll `GET /api/scans/{scan_id}` until `status` is `completed`. Then fetch `GET /api/scans/{scan_id}/report`.
 
+## Export a report
+
+Open the **Report** view after a scan completes.
+
+- Click **Export JSON** to download the raw schema `1.1` report.
+- Click **Export PDF** to open the browser print dialog. Select **Save as PDF** to save an A4 report that contains all findings.
+
+To open the latest completed report in print layout directly, visit `http://127.0.0.1:5173/?print=1`.
+
 ## Tests
 
 Run backend tests with:

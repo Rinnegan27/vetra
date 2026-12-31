@@ -1008,3 +1008,61 @@ button:disabled { opacity: 0.62; cursor: not-allowed; }
 @media (max-width: 640px) {
   .recent-grid, .filter-bar { grid-template-columns: minmax(0, 1fr); }
 }
+
+@page {
+  size: A4;
+  margin: 13mm 12mm;
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #1d1d1b !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    font-size: 11px !important;
+  }
+  .topbar, .site-footer, .sample-banner, .progress-panel, .report-export-actions,
+  .filter-bar, .pagination, .graph-legend {
+    display: none !important;
+  }
+  .shell { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  .main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .report-page { margin-top: 0 !important; }
+  .report-doc.panel { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+  .report-cover { padding: 0 0 14px 0 !important; border-bottom: 2px solid #1d1d1b !important; border-radius: 0 !important; break-inside: avoid; page-break-inside: avoid; }
+  .report-title { font-size: 24px !important; }
+  .report-repo { font-size: 13px !important; word-break: break-all; }
+  .report-meta { font-size: 10px !important; gap: 8px 14px !important; }
+  .report-section { padding: 12px 0 !important; border-top: 1px solid #eceae5 !important; }
+  .report-section.two-col { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 18px !important; }
+  .report-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .report-kpi { break-inside: avoid; page-break-inside: avoid; }
+  .report-ratings { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 14px !important; }
+  .rating-card, .gate-item, .hotspot-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .graph-wrap.report-graph { height: 320px !important; min-height: 320px !important; break-inside: avoid; page-break-inside: avoid; }
+  .report-section:has(.report-graph), .report-section:has(.hotspot-table), .report-footer {
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .hotspot-table { font-size: 10px !important; }
+  .hotspot-table th, .hotspot-table td { padding: 5px 6px !important; }
+  .file-cell { word-break: break-all; max-width: 240px; }
+  .finding {
+    grid-template-columns: 122px minmax(0, 1fr) !important;
+    gap: 12px !important;
+    padding: 10px 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .finding h3 { font-size: 12px !important; margin: 0 0 4px 0 !important; }
+  .finding-desc, .finding-cols p { font-size: 10.5px !important; line-height: 1.38 !important; margin: 0 0 4px 0 !important; }
+  .finding-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 10px !important; }
+  .finding-id { font-size: 9px !important; word-break: break-all; }
+  .blast, .conf { font-size: 9.5px !important; }
+  .evidence { margin-top: 6px !important; padding: 6px 8px !important; break-inside: avoid; }
+  .evidence-file { font-size: 9.5px !important; flex-wrap: wrap; }
+  .evidence pre { font-size: 9.5px !important; line-height: 1.3 !important; white-space: pre-wrap !important; word-break: break-word !important; overflow: visible !important; max-height: none !important; margin: 4px 0 0 0 !important; }
+  .summary-text { font-size: 12px !important; max-width: none !important; }
+  .report-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 14px !important; padding-top: 10px !important; }
+  .report-footer .muted { font-size: 9.5px !important; }
+}

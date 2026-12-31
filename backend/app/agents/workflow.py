@@ -729,8 +729,8 @@ class AuditAgentWorkflow(Workflow):
             "You are writing the executive summary of a software repository audit report. "
             "Use ONLY the facts and findings provided below. Be specific, concise, and practical. "
             "Do not invent vulnerabilities that are not listed. "
-            "If AI code risk is 15/100 or lower, do not list AI risk as a key risk. "
-            "In that case, mention AI code risk only briefly as negligible. "
+            "If AI code risk is below 25/100, do not list AI risk in key_risks. "
+            "In that case, mention AI code risk only briefly as low or negligible. "
             "Quote the exact Health score and AI code risk numbers from REPOSITORY FACTS.\n\n"
             f"REPOSITORY FACTS:\n"
             f"- Files scanned: {profile.files_scanned}, lines of code: {profile.code_lines}, languages: {langs}\n"
@@ -751,10 +751,33 @@ class AuditAgentWorkflow(Workflow):
         exec_sum = _clean_str(data.get("executive_summary", ""), 1100)
         if len(exec_sum) < 60:
             return None
-        key_risks = [_clean_str(r, 220) for r in (data.get("key_risks") or []) if isinstance(r, str) and _clean_str(r, 220)]
         slop_val = scores_snapshot.get("slop") or 0
-        if isinstance(slop_val, (int, float)) and slop_val < 15:
+        health_val = scores_snapshot.get("health") or 0
+        is_low_slop = isinstance(slop_val, (int, float)) and slop_val < 25
+        if is_low_slop and re.search(r"\b(ai|slop)\b", exec_sum, re.I):
+            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", exec_sum) if s.strip()]
+            kept = [s for s in sents if not re.search(r"\b(ai|slop)\b", s, re.I)]
+            kept.append(f"Overall health is {health_val}/100, and AI code risk is low at {slop_val}/100.")
+            exec_sum = " ".join(kept)
+        if len(exec_sum) < 60:
+            return None
+        key_risks = [_clean_str(r, 220) for r in (data.get("key_risks") or []) if isinstance(r, str) and _clean_str(r, 220)]
+        if is_low_slop:
             key_risks = [r for r in key_risks if not re.search(r"\b(ai|slop)\b", r, re.I)]
+        if len(key_risks) < 3:
+            cat_labels = {
+                "maintainability": "Long functions and duplicated code",
+                "security": "Security weaknesses",
+                "reliability": "Error-handling and bug risks",
+                "architecture": "Dependency and coupling risks",
+                "hygiene": "Code hygiene backlog",
+            }
+            present = {f.category for f in findings if f.category != "ai_slop"}
+            for cat_key, label in cat_labels.items():
+                if len(key_risks) >= 3:
+                    break
+                if cat_key in present and not any(label.split(" and ")[0].lower() in k.lower() or k.lower() in label.lower() for k in key_risks):
+                    key_risks.append(label)
         fix_first = [_clean_str(r, 240) for r in (data.get("fix_first") or []) if isinstance(r, str) and _clean_str(r, 240)]
         return {
             "executive_summary": exec_sum,
