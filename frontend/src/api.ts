@@ -9,78 +9,96 @@ export interface ScanRecord {
   repository_url?: string | null;
   branch?: string | null;
   status: ScanStatus;
-  created_at: string;
-  updated_at: string;
+  stage: string;
   progress: number;
   message: string;
+  created_at: string;
+  updated_at: string;
   report_path?: string | null;
+  commit_sha?: string | null;
+  files_scanned: number;
+  lines_scanned: number;
+  duration_seconds: number;
 }
 
-export interface Evidence {
-  file_path: string;
-  line_start: number;
-  line_end: number;
-  snippet: string;
-  rule_id?: string | null;
+export interface ScanEvent {
+  scan_id: string;
+  timestamp: string;
+  stage: string;
+  progress: number;
+  message: string;
 }
 
+export interface LlmStatus {
+  available: boolean;
+  base_url: string;
+  models: string[];
+  model: string;
+  model_installed?: boolean;
+  reason?: string;
+  provider: string;
+  configured_model: string;
+  budget_seconds: number;
+}
+
+export interface Evidence { file_path: string; line_start: number; line_end: number; snippet: string; rule_id?: string | null; }
 export interface Finding {
-  id: string;
-  category: string;
-  severity: "critical" | "high" | "medium" | "low" | "info";
-  confidence: number;
-  source: string;
-  title: string;
-  description: string;
-  impact: string;
-  remediation: string;
-  evidence: Evidence[];
+  id: string; category: string; severity: "critical" | "high" | "medium" | "low" | "info"; confidence: number;
+  source: string; title: string; description: string; impact: string; remediation: string; evidence: Evidence[]; blast_radius: number;
 }
+export interface GraphNode { id: string; label: string; kind: string; risk: "low" | "medium" | "high" | "critical"; x: number; y: number; }
+export interface GraphEdge { source: string; target: string; kind: string; }
+export interface Hotspot { file_path: string; churn: number; complexity: number; health: number; owner: string; }
+export interface Rating { area: string; grade: "A"|"B"|"C"|"D"|"E"; value: string; }
+export interface QualityGateCondition { name: string; status: "pass" | "fail"; actual: string; target: string; }
 
 export interface Report {
   report_schema_version: string;
-  scan: {
-    scan_id: string;
-    source_type: string;
-    repository?: string | null;
-    commit_sha?: string | null;
-    scanned_at: string;
-    duration_seconds: number;
-  };
-  scores: {
-    health: number;
-    slop: number;
-    categories: { category: string; score: number; findings: number }[];
-  };
-  summary: {
-    executive_summary: string;
-    key_risks: string[];
-    fix_first: string[];
-  };
+  scan: { scan_id: string; source_type: string; repository?: string | null; commit_sha?: string | null; scanned_at: string; duration_seconds: number; files_scanned: number; lines_scanned: number; };
+  scores: { health: number; slop: number; technical_debt_hours: number; duplication_pct: number; coverage_pct: number; categories: { category: string; score: number; findings: number }[]; };
+  ratings: Rating[];
+  quality_gate: QualityGateCondition[];
+  summary: { executive_summary: string; key_risks: string[]; fix_first: string[]; };
   findings: Finding[];
-  hotspots: { file_path: string; churn: number; complexity: number; score: number }[];
+  hotspots: Hotspot[];
+  graph: { nodes: GraphNode[]; edges: GraphEdge[] };
   methodology: Record<string, string[]>;
 }
 
 const API_BASE = "/api";
 
+async function readError(response: Response, fallback: string): Promise<Error> {
+  const data = await response.json().catch(() => ({}));
+  const detail = typeof data.detail === "string" ? data.detail : fallback;
+  return new Error(detail);
+}
+
 export async function createScan(formData: FormData): Promise<ScanRecord> {
   const response = await fetch(`${API_BASE}/scans`, { method: "POST", body: formData });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.detail || "Scan creation failed.");
-  }
+  if (!response.ok) throw await readError(response, "Scan creation failed.");
   return response.json();
 }
 
 export async function getScan(scanId: string): Promise<ScanRecord> {
   const response = await fetch(`${API_BASE}/scans/${scanId}`);
-  if (!response.ok) throw new Error("Scan not found.");
+  if (!response.ok) throw await readError(response, "Scan not found.");
+  return response.json();
+}
+
+export async function listScans(): Promise<ScanRecord[]> {
+  const response = await fetch(`${API_BASE}/scans`);
+  if (!response.ok) throw await readError(response, "Could not load recent scans.");
+  return response.json();
+}
+
+export async function getLlmStatus(): Promise<LlmStatus> {
+  const response = await fetch(`${API_BASE}/scans/llm/status`);
+  if (!response.ok) throw await readError(response, "Could not check LLM status.");
   return response.json();
 }
 
 export async function getReport(scanId: string): Promise<Report> {
   const response = await fetch(`${API_BASE}/scans/${scanId}/report`);
-  if (!response.ok) throw new Error("Report not ready.");
+  if (!response.ok) throw await readError(response, "Report is not ready yet.");
   return response.json();
 }

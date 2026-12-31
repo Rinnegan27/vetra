@@ -1,559 +1,1244 @@
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  PolarAngleAxis,
-  PolarGrid,
-  Radar,
-  RadarChart,
+  Pie,
   ResponsiveContainer,
+  Scatter,
+  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
+  ZAxis,
 } from "recharts";
-import { Canvas } from "@react-three/fiber";
-import { Float, OrbitControls } from "@react-three/drei";
 import {
+  Activity,
   AlertTriangle,
-  ArrowUpRight,
-  Box,
+  ArrowRight,
+  BarChart3,
+  Bug,
   CheckCircle2,
-  FileArchive,
+  Clock3,
+  Copy,
+  Download,
+  FileCode2,
+  FileSearch,
+  FileText,
+  Flame,
+  FolderArchive,
+  FolderGit2,
+  Gauge,
+  GitBranch,
   Github,
   Gitlab,
-  Shield,
+  ChevronLeft,
+  ChevronRight,
+  Cpu,
+  History,
+  KeyRound,
+  Layers,
+  LayoutDashboard,
+  LayoutGrid,
+  Link2,
+  Loader2,
+  Lock,
+  Network,
+  PieChart,
+  Radar,
+  ScanLine,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Wrench,
+  XCircle,
+  Zap,
 } from "lucide-react";
-import { createScan, getReport, getScan, type Report, type ScanRecord, type SourceType } from "./api";
+import {
+  createScan,
+  getLlmStatus,
+  getReport,
+  getScan,
+  listScans,
+  type Finding,
+  type GraphEdge,
+  type GraphNode,
+  type LlmStatus,
+  type Report,
+  type ScanRecord,
+  type SourceType,
+} from "./api";
 
-/** Demo report used before the first scan completes. */
-const DEMO_REPORT: Report = {
-  report_schema_version: "1.0",
-  scan: {
-    scan_id: "demo",
-    source_type: "github",
-    repository: "github.com/your-org/your-repo",
-    commit_sha: "demo",
-    scanned_at: new Date().toISOString(),
-    duration_seconds: 42,
-  },
+type View = "overview" | "dashboard" | "report";
+
+/** Sample report shown before the first scan completes. */
+const DEMO: Report = {
+  report_schema_version: "1.1",
+  scan: { scan_id: "demo", source_type: "github", repository: "github.com/acme/payments-api", commit_sha: "a3f91c2", scanned_at: new Date().toISOString(), duration_seconds: 42, files_scanned: 128, lines_scanned: 18420 },
   scores: {
-    health: 74,
-    slop: 31,
+    health: 74, slop: 31, technical_debt_hours: 18.5, duplication_pct: 4.2, coverage_pct: 62,
     categories: [
-      { category: "security", score: 68, findings: 2 },
-      { category: "reliability", score: 72, findings: 3 },
-      { category: "maintainability", score: 70, findings: 4 },
-      { category: "architecture", score: 82, findings: 1 },
-      { category: "ai_slop", score: 69, findings: 3 },
-      { category: "hygiene", score: 85, findings: 2 },
+      { category: "security", score: 61, findings: 1 },
+      { category: "reliability", score: 72, findings: 1 },
+      { category: "maintainability", score: 70, findings: 1 },
+      { category: "architecture", score: 76, findings: 1 },
+      { category: "ai_slop", score: 69, findings: 2 },
+      { category: "hygiene", score: 85, findings: 0 },
     ],
   },
+  ratings: [
+    { area: "Reliability", grade: "C", value: "1 bug risk" },
+    { area: "Security", grade: "D", value: "1 critical exposure" },
+    { area: "Maintainability", grade: "B", value: "18.5h debt" },
+    { area: "AI code", grade: "C", value: "31/100" },
+  ],
+  quality_gate: [
+    { name: "No critical security issue", status: "fail", actual: "1 critical", target: "0" },
+    { name: "Maintainability rating >= B", status: "pass", actual: "B", target: "B" },
+    { name: "Duplication < 5%", status: "pass", actual: "4.2%", target: "< 5%" },
+    { name: "Coverage on new code >= 80%", status: "fail", actual: "62%", target: ">= 80%" },
+  ],
   summary: {
-    executive_summary:
-      "Vetra found a small set of high-impact issues. Fix the exposed secret first, then improve error handling and reduce complexity.",
-    key_risks: [
-      "One exposed secret can cause unauthorized access.",
-      "Silent error handling can hide production failures.",
-      "Complex code increases change risk.",
-    ],
-    fix_first: [
-      "Remove the hardcoded secret and rotate the key.",
-      "Replace swallowed exceptions with explicit error handling.",
-      "Split the complex analyzer function into smaller units.",
-    ],
+    executive_summary: "Vetra scanned 128 files (18,420 LOC) and found 6 issues that affect security, reliability, and maintainability. The main risk is an exposed secret in configuration. Fix the secret and the swallowed exception first, then remove AI-slop patterns and break the module cycle.",
+    key_risks: ["An exposed key can allow unauthorized access.", "Silent failures can hide broken scans.", "A hallucinated import can break runtime execution."],
+    fix_first: ["Remove the hardcoded key and rotate the secret.", "Replace the empty exception handler with explicit error handling.", "Remove the hallucinated import and add an import check."],
   },
   findings: [
-    {
-      id: "VETRA-SEC-001",
-      category: "security",
-      severity: "high",
-      confidence: 0.98,
-      source: "deterministic",
-      title: "Hardcoded secret in source code",
-      description: "The code stores a secret value in a source file.",
-      impact: "An attacker can read the secret and access protected systems.",
-      remediation: "Move the secret to an environment variable and rotate the exposed key.",
-      evidence: [{ file_path: "backend/app/core/config.py", line_start: 18, line_end: 18, snippet: 'API_KEY = "sk-live-example"' }],
-    },
-    {
-      id: "VETRA-SLOP-002",
-      category: "ai_slop",
-      severity: "medium",
-      confidence: 0.84,
-      source: "llm_confirmed",
-      title: "Swallowed exception hides failure",
-      description: "The code catches an error and does not record the failure.",
-      impact: "The system can fail silently and make debugging difficult.",
-      remediation: "Handle the error and record the context.",
-      evidence: [{ file_path: "backend/app/services/scan_service.py", line_start: 72, line_end: 75, snippet: "except Exception:\n    pass" }],
-    },
-    {
-      id: "VETRA-MAINT-003",
-      category: "maintainability",
-      severity: "medium",
-      confidence: 0.91,
-      source: "deterministic",
-      title: "Complex function needs refactor",
-      description: "The function has high complexity and many branches.",
-      impact: "The code is hard to test and easy to break during change.",
-      remediation: "Split the function into smaller functions with one task each.",
-      evidence: [{ file_path: "backend/app/analyzers/runner.py", line_start: 40, line_end: 120, snippet: "def run_all_checks(...): # complexity 18" }],
-    },
+    { id: "VETRA-SEC-001", category: "security", severity: "critical", confidence: 0.99, source: "deterministic", title: "Hardcoded API key in source", description: "A production API key is stored in a source file.", impact: "An attacker can read the key and call protected services.", remediation: "Move the key to a secret store. Rotate the exposed key.", evidence: [{ file_path: "backend/app/core/config.py", line_start: 18, line_end: 18, snippet: 'API_KEY = "sk-live-example"', rule_id: "SEC-SECRET-001" }], blast_radius: 12 },
+    { id: "VETRA-REL-002", category: "reliability", severity: "high", confidence: 0.96, source: "deterministic", title: "Exception is swallowed", description: "The code catches an exception and does not handle it.", impact: "The scan can fail silently. The operator loses error context.", remediation: "Log the error. Return a typed failure result.", evidence: [{ file_path: "backend/app/services/scan_service.py", line_start: 72, line_end: 75, snippet: "except Exception:\n    pass", rule_id: "REL-EMPTY-EXCEPT" }], blast_radius: 7 },
+    { id: "VETRA-SLOP-003", category: "ai_slop", severity: "high", confidence: 0.88, source: "llm_confirmed", title: "Hallucinated import", description: "The code imports a package that does not exist in project manifests.", impact: "The application can fail at runtime.", remediation: "Replace the import with a valid dependency or remove the dead code.", evidence: [{ file_path: "backend/app/agents/report_agent.py", line_start: 3, line_end: 3, snippet: "from acme_magic import summarize_repo", rule_id: "SLOP-HALLUCINATED-IMPORT" }], blast_radius: 5 },
+    { id: "VETRA-ARCH-004", category: "architecture", severity: "medium", confidence: 0.91, source: "deterministic", title: "Circular dependency between modules", description: "Two modules import each other through service and analyzer layers.", impact: "The change risk increases. Tests become harder to isolate.", remediation: "Move shared types to a small common module.", evidence: [{ file_path: "backend/app/services/scan_service.py", line_start: 11, line_end: 11, snippet: "from app.analyzers.runner import run_all_checks", rule_id: "ARCH-CYCLE-001" }], blast_radius: 9 },
+    { id: "VETRA-SLOP-005", category: "ai_slop", severity: "medium", confidence: 0.82, source: "llm_confirmed", title: "Fake test assertion", description: "The test asserts a mocked value and does not verify behavior.", impact: "The test suite can pass when the code is broken.", remediation: "Assert the function result and the side effect.", evidence: [{ file_path: "backend/tests/test_scan.py", line_start: 14, line_end: 18, snippet: "mock.return_value = True\nassert run() is True", rule_id: "SLOP-FAKE-TEST" }], blast_radius: 4 },
+    { id: "VETRA-MAINT-006", category: "maintainability", severity: "medium", confidence: 0.94, source: "deterministic", title: "Complex function", description: "The function has cognitive complexity 24 and 8 branches.", impact: "The code is hard to change and easy to break.", remediation: "Split the function into smaller functions with one task each.", evidence: [{ file_path: "backend/app/analyzers/runner.py", line_start: 40, line_end: 120, snippet: "def run_all_checks(...):  # complexity 24", rule_id: "MAINT-COMPLEXITY" }], blast_radius: 8 },
   ],
   hotspots: [
-    { file_path: "backend/app/analyzers/runner.py", churn: 14, complexity: 18, score: 252 },
-    { file_path: "backend/app/services/scan_service.py", churn: 9, complexity: 11, score: 99 },
-    { file_path: "frontend/src/App.tsx", churn: 7, complexity: 8, score: 56 },
+    { file_path: "backend/app/services/scan_service.py", churn: 14, complexity: 18, health: 58, owner: "backend" },
+    { file_path: "backend/app/analyzers/runner.py", churn: 11, complexity: 24, health: 52, owner: "analysis" },
+    { file_path: "backend/app/agents/report_agent.py", churn: 8, complexity: 12, health: 71, owner: "agents" },
+    { file_path: "backend/app/core/config.py", churn: 6, complexity: 4, health: 64, owner: "platform" },
+    { file_path: "backend/app/api/routes_scans.py", churn: 10, complexity: 9, health: 73, owner: "backend" },
+    { file_path: "frontend/src/App.tsx", churn: 16, complexity: 14, health: 67, owner: "frontend" },
   ],
-  methodology: { tools: ["ruff", "bandit", "semgrep"], agents: ["orchestrator", "security", "report"], coverage: ["Python", "JS/TS"], limitations: ["Demo data"] },
+  graph: {
+    nodes: [
+      { id: "api", label: "API", kind: "api", risk: "low", x: -2.2, y: 0.8 },
+      { id: "scan", label: "scan_service", kind: "service", risk: "high", x: -0.6, y: 0.8 },
+      { id: "ingest", label: "ingestion", kind: "module", risk: "medium", x: 1.0, y: 1.2 },
+      { id: "analyzers", label: "analyzers", kind: "module", risk: "high", x: 1.2, y: 0.1 },
+      { id: "agents", label: "agents", kind: "module", risk: "medium", x: -0.4, y: -0.5 },
+      { id: "report", label: "report", kind: "module", risk: "low", x: -2.0, y: -0.6 },
+      { id: "db", label: "scan_store", kind: "database", risk: "medium", x: 1.2, y: -1.0 },
+      { id: "config", label: "config", kind: "file", risk: "critical", x: -2.4, y: 1.6 },
+    ],
+    edges: [
+      { source: "api", target: "scan", kind: "calls" },
+      { source: "scan", target: "ingest", kind: "calls" },
+      { source: "scan", target: "analyzers", kind: "calls" },
+      { source: "scan", target: "agents", kind: "calls" },
+      { source: "scan", target: "db", kind: "writes" },
+      { source: "analyzers", target: "db", kind: "reads" },
+      { source: "agents", target: "report", kind: "calls" },
+      { source: "scan", target: "config", kind: "reads" },
+      { source: "analyzers", target: "scan", kind: "imports" },
+    ],
+  },
+  methodology: { tools: ["ruff", "radon", "python-ast", "tree-sitter", "secrets-entropy", "token-clone"], agents: ["Security & AI Slop Specialist", "Reliability Specialist", "Architecture & Maintainability Specialist"], coverage: ["Python", "JS/TS", "Git metadata optional"], limitations: ["Sample report data."] },
 };
 
-const TREND = [
-  { name: "Mon", health: 62, slop: 44 },
-  { name: "Tue", health: 65, slop: 41 },
-  { name: "Wed", health: 68, slop: 38 },
-  { name: "Thu", health: 70, slop: 35 },
-  { name: "Fri", health: 72, slop: 33 },
-  { name: "Sat", health: 74, slop: 31 },
-];
+const RISK_COLOR: Record<string, string> = { low: "#5a9a74", medium: "#d2a24a", high: "#d97757", critical: "#c45d4c" };
+const SEV_COLOR: Record<string, string> = { critical: "#c45d4c", high: "#d97757", medium: "#d2a24a", low: "#5a9a74", info: "#6b86b8" };
 
-const SEVERITY_COLORS: Record<string, string> = {
-  critical: "#ff5f6d",
-  high: "#ff8a5c",
-  medium: "#f6c76e",
-  low: "#7dd3a8",
-  info: "#8ab4ff",
+const CATEGORY_LABEL: Record<string, string> = {
+  security: "Security",
+  reliability: "Reliability",
+  maintainability: "Maintainability",
+  architecture: "Architecture",
+  ai_slop: "AI code",
+  hygiene: "Hygiene",
 };
+function fmt(text: string): string { return CATEGORY_LABEL[text] || text.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()); }
+function ratingIcon(area: string) {
+  const a = area.toLowerCase();
+  if (a.includes("security")) return ShieldAlert;
+  if (a.includes("reliab")) return Activity;
+  if (a.includes("maint")) return Wrench;
+  if (a.includes("ai")) return Sparkles;
+  return Gauge;
+}
+function nodeIdsForFinding(finding: Finding | null, nodes: GraphNode[]): string[] {
+  if (!finding) return [];
+  const rawPath = (finding.evidence[0]?.file_path || "").replace(/\\/g, "/");
+  const path = rawPath.toLowerCase();
+  if (!path) return [];
 
-function formatCategory(name: string): string {
-  return name.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const exact = nodes.filter((n) => {
+    const id = (n.id || "").toLowerCase();
+    if (!id) return false;
+    return path === id || path.endsWith("/" + id) || id.endsWith("/" + path);
+  }).map((n) => n.id);
+  if (exact.length) return exact;
+
+  const byLabel = nodes.filter((n) => {
+    const label = (n.label || "").toLowerCase();
+    if (!label || label.length < 3) return false;
+    return path === label || path.endsWith("/" + label) || path.split("/").includes(label);
+  }).map((n) => n.id);
+  if (byLabel.length) return byLabel;
+
+  // Fallback for coarse module-level graph ids (legacy reports): match a directory segment.
+  const parts = path.split("/").filter(Boolean);
+  for (let i = parts.length - 2; i >= 0; i -= 1) {
+    const seg = parts[i];
+    if (!seg || seg === "src" || seg === "app" || seg === "lib" || seg === "tests" || seg === "test") continue;
+    const match = nodes.filter((n) => n.id.toLowerCase() === seg || n.label.toLowerCase() === seg).map((n) => n.id);
+    if (match.length) return match;
+  }
+  return [];
+}
+function sourceLabel(src: string): string {
+  if (src === "llm_confirmed") return "AI confirmed";
+  if (src === "llm_only") return "AI found";
+  return "Static";
+}
+function blastRadiusIds(startId: string | null, edges: GraphEdge[], nodes: GraphNode[]): Set<string> {
+  const out = new Set<string>();
+  if (!startId) return out;
+  out.add(startId);
+  const q = [startId];
+  while (q.length) {
+    const cur = q.shift()!;
+    for (const e of edges) {
+      if (e.source === cur && !out.has(e.target)) { out.add(e.target); q.push(e.target); }
+      if (e.target === cur && !out.has(e.source)) { out.add(e.source); q.push(e.source); }
+    }
+  }
+  for (const id of [...out]) if (!nodes.find((n) => n.id === id)) out.delete(id);
+  return out;
+}
+function healthClass(health: number): string { return health >= 75 ? "health-good" : health >= 60 ? "health-warn" : "health-bad"; }
+
+/** Score ring used in KPI cards. */
+function ScoreRing({ value, max = 100, tone, size = 72 }: { value: number; max?: number; tone: string; size?: number }) {
+  const r = (size - 16) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(1, value / max));
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="score-ring" aria-hidden="true">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(29,29,27,0.08)" strokeWidth="6" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone} strokeWidth="6" strokeLinecap="round"
+        strokeDasharray={`${c * pct} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <text x={size / 2} y={size / 2 + 5} textAnchor="middle" fontSize="13" fontWeight="500" fill="#1d1d1b">{value}</text>
+    </svg>
+  );
 }
 
-/** 3D bars show risk by category. */
-function RiskBars({ data }: { data: { category: string; score: number }[] }) {
+/** Knowledge graph view. It shows module dependencies and blast radius. */
+function KnowledgeGraph({ nodes, edges, selectedId, impacted, onSelect }: { nodes: GraphNode[]; edges: GraphEdge[]; selectedId: string | null; impacted: Set<string>; onSelect: (id: string) => void }) {
+  const W = 980; const H = 500; const pad = 95;
+  if (!nodes.length) {
+    return <div className="empty-state">No local dependency edges were detected between module groups in this repository.</div>;
+  }
+  const xs = nodes.map((n) => n.x); const ys = nodes.map((n) => n.y);
+  const inDefaultX = xs.every((x) => x >= -3.05 && x <= 3.05);
+  const inDefaultY = ys.every((y) => y >= -2.5 && y <= 2.5);
+  const minX = inDefaultX ? -3.1 : Math.min(...xs) - 0.5;
+  const maxX = inDefaultX ? 3.1 : Math.max(...xs) + 0.5;
+  const minY = inDefaultY ? -2.55 : Math.min(...ys) - 0.5;
+  const maxY = inDefaultY ? 2.55 : Math.max(...ys) + 0.5;
+  const sx = (x: number) => pad + ((x - minX) / (maxX - minX || 1)) * (W - pad * 2);
+  const sy = (y: number) => pad + ((maxY - y) / (maxY - minY || 1)) * (H - pad * 2);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
   return (
-    <group>
-      {data.map((item, index) => {
-        const height = Math.max(0.4, (100 - item.score) / 22);
-        const x = index * 0.9 - ((data.length - 1) * 0.9) / 2;
-        const color = item.score > 80 ? "#7dd3a8" : item.score > 65 ? "#8ab4ff" : "#ff8a5c";
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Dependency knowledge graph">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="20" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#b8b5ae" /></marker>
+        <marker id="arrow-hot" viewBox="0 0 10 10" refX="20" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#d97757" /></marker>
+      </defs>
+      {[0,1,2,3,4].map((i) => <line key={`h${i}`} x1={50} y1={pad + i * ((H - pad * 2) / 4)} x2={W-50} y2={pad + i * ((H - pad * 2) / 4)} stroke="rgba(29,29,27,0.05)" />)}
+      {[0,1,2,3,4,5,6].map((i) => <line key={`v${i}`} x1={pad + i * ((W - pad * 2) / 6)} y1={40} x2={pad + i * ((W - pad * 2) / 6)} y2={H-40} stroke="rgba(29,29,27,0.05)" />)}
+      {edges.map((e, idx) => {
+        const a = byId.get(e.source); const b = byId.get(e.target);
+        if (!a || !b) return null;
+        const hot = impacted.has(e.source) && impacted.has(e.target);
+        const x1=sx(a.x), y1=sy(a.y), x2=sx(b.x), y2=sy(b.y);
+        const mx=(x1+x2)/2, my=(y1+y2)/2 - 18;
         return (
-          <Float key={item.category} speed={1.4} rotationIntensity={0.15} floatIntensity={0.25}>
-            <mesh position={[x, height / 2 - 1.1, 0]}>
-              <boxGeometry args={[0.55, height, 0.55]} />
-              <meshStandardMaterial color={color} roughness={0.25} metalness={0.35} />
-            </mesh>
-          </Float>
+          <g key={`${e.source}-${e.target}-${idx}`}>
+            <path d={`M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`} fill="none" stroke={hot ? "#d97757" : "#c9c6bf"} strokeWidth={hot ? 2 : 1.1} markerEnd={hot ? "url(#arrow-hot)" : "url(#arrow)"} opacity={hot ? 0.95 : 0.7} />
+            {(edges.length <= 30 || hot) && <text x={mx} y={my - 4} fill={hot ? "#c45d4c" : "#8a8882"} fontSize="10" textAnchor="middle">{e.kind}</text>}
+          </g>
         );
       })}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.15, 0]}>
-        <planeGeometry args={[8, 4]} />
-        <meshStandardMaterial color="#111318" roughness={0.9} metalness={0.1} />
-      </mesh>
-    </group>
+      {nodes.map((n) => {
+        const active = selectedId === n.id;
+        const hit = impacted.has(n.id);
+        const color = RISK_COLOR[n.risk] || "#7ea7ff";
+        const r = active ? 30 : 26;
+        return (
+          <g key={n.id} data-node-id={n.id} role="button" tabIndex={0} aria-label={`${n.label} (${n.risk})`} onClick={() => onSelect(n.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(n.id); } }} style={{ cursor: "pointer" }} >
+            {hit && <circle cx={sx(n.x)} cy={sy(n.y)} r={r + 12} fill={active ? "rgba(196,93,76,0.08)" : "rgba(217,119,87,0.06)"} stroke={active ? "#c45d4c" : "#d97757"} strokeWidth="1" strokeDasharray="4 4" />}
+            <circle cx={sx(n.x)} cy={sy(n.y)} r={r} fill="#ffffff" stroke={active ? "#1d1d1b" : color} strokeWidth={active ? 2 : 1.5} />
+            <circle cx={sx(n.x)} cy={sy(n.y)} r={4} fill={color} />
+            <text x={sx(n.x)} y={sy(n.y) + r + 18} fill={active ? "#1d1d1b" : "#3e3d3a"} fontSize="12" textAnchor="middle" fontWeight={active ? 600 : 500}>{n.label}</text>
+            <text x={sx(n.x)} y={sy(n.y) + r + 32} fill="#7a7974" fontSize="10" textAnchor="middle">{n.kind}</text>
+          </g>
+        );
+      })}
+    </svg>
   );
+}
+
+/** Filterable, paginated findings list used in both workspace and report views. */
+function FindingsExplorer({ findings, selectedId, onSelect }: { findings: Finding[]; selectedId?: string; onSelect?: (id: string) => void }) {
+  const [sev, setSev] = useState("all");
+  const [cat, setCat] = useState("all");
+  const [src, setSrc] = useState("all");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return findings.filter((f) => {
+      if (sev !== "all" && f.severity !== sev) return false;
+      if (cat !== "all" && f.category !== cat) return false;
+      if (src !== "all" && f.source !== src) return false;
+      if (q) {
+        const hay = `${f.title} ${f.description} ${f.id} ${f.evidence.map((e) => `${e.file_path} ${e.rule_id || ""}`).join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [findings, sev, cat, src, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  function changeFilter(setter: (v: string) => void, value: string) {
+    setter(value);
+    setPage(1);
+  }
+
+  const categories = Array.from(new Set(findings.map((f) => f.category)));
+
+  return (
+    <div>
+      <div className="filter-bar">
+        <label className="search-box">
+          <Search size={14} strokeWidth={1.8} />
+          <input
+            value={query}
+            onChange={(e) => changeFilter(setQuery, e.target.value)}
+            placeholder="Search title, file, rule ID..."
+            aria-label="Search findings"
+          />
+        </label>
+        <select value={sev} onChange={(e) => changeFilter(setSev, e.target.value)} aria-label="Filter by severity">
+          <option value="all">All severities</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+          <option value="info">Info</option>
+        </select>
+        <select value={cat} onChange={(e) => changeFilter(setCat, e.target.value)} aria-label="Filter by category">
+          <option value="all">All categories</option>
+          {categories.map((c) => <option key={c} value={c}>{fmt(c)}</option>)}
+        </select>
+        <select value={src} onChange={(e) => changeFilter(setSrc, e.target.value)} aria-label="Filter by finding source">
+          <option value="all">All sources</option>
+          <option value="deterministic">Static</option>
+          <option value="llm_confirmed">AI confirmed</option>
+          <option value="llm_only">AI found</option>
+        </select>
+      </div>
+      <div className="filter-summary">
+        Showing {filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length} findings
+        {filtered.length !== findings.length && ` (filtered from ${findings.length})`}
+      </div>
+
+      <div className="findings">
+        {pageItems.map((f) => (
+          <article
+            className={`finding ${selectedId === f.id ? "finding-active" : ""}`}
+            key={f.id}
+            onClick={onSelect ? () => onSelect(f.id) : undefined}
+            style={onSelect ? { cursor: "pointer" } : undefined}
+          >
+            <div className="finding-left">
+              <span className={`sev sev-${f.severity}`}>{f.severity}</span>
+              <div className="finding-id">{f.id}</div>
+              <div className="blast"><Network size={12} strokeWidth={1.7} /><span><strong>{f.blast_radius}</strong> module blast radius</span></div>
+              <div className="conf">{Math.round(f.confidence * 100)}% confidence</div>
+              <span className={`src-badge src-${f.source}`}>{sourceLabel(f.source)}</span>
+            </div>
+            <div>
+              <h3>{f.title}</h3>
+              <p className="finding-desc">{f.description}</p>
+              <div className="finding-cols">
+                <div><div className="mini-label label-with-icon"><Zap size={11} strokeWidth={1.8} />Impact</div><p>{f.impact}</p></div>
+                <div><div className="mini-label label-with-icon"><Wrench size={11} strokeWidth={1.8} />Recommended fix</div><p>{f.remediation}</p></div>
+              </div>
+              {f.evidence[0] && (
+                <div className="evidence">
+                  <div className="evidence-file">
+                    <GitBranch size={13} strokeWidth={1.7} />
+                    {f.evidence[0].file_path}:{f.evidence[0].line_start}-{f.evidence[0].line_end}
+                    {f.evidence[0].rule_id ? ` · ${f.evidence[0].rule_id}` : ""}
+                    <span className="evidence-cat">{fmt(f.category)}</span>
+                  </div>
+                  <pre>{f.evidence[0].snippet}</pre>
+                </div>
+              )}
+            </div>
+          </article>
+        ))}
+        {pageItems.length === 0 && (
+          <div className="empty-state">{findings.length === 0 ? "No findings met reporting thresholds in this repository." : "No findings match the selected filters."}</div>
+        )}
+      </div>
+
+      {totalPages > 1 && (
+        <div className="pagination">
+          <button type="button" className="page-btn" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+            <ChevronLeft size={14} strokeWidth={1.8} />Previous
+          </button>
+          <span className="page-info">Page {safePage} of {totalPages}</span>
+          <button type="button" className="page-btn" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
+            Next<ChevronRight size={14} strokeWidth={1.8} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const STAGE_STEPS: { key: string; label: string; stages: string[] }[] = [
+  { key: "ingest", label: "Ingest", stages: ["ingest", "ingesting"] },
+  { key: "profile", label: "Profile", stages: ["profiling"] },
+  { key: "static", label: "Static rules", stages: ["analyzing"] },
+  { key: "agents", label: "AI specialists", stages: ["indexing", "agents", "synthesis", "summary"] },
+  { key: "score", label: "Report", stages: ["scoring", "completed"] },
+];
+
+function ScanProgressPanel({ scan }: { scan: ScanRecord }) {
+  const isDone = scan.status === "completed";
+  const isFailed = scan.status === "failed";
+  const currentStageIdx = STAGE_STEPS.findIndex((s) => s.stages.includes(scan.stage));
+
+  return (
+    <section className={`panel panel-pad progress-panel ${isFailed ? "progress-failed" : isDone ? "progress-done" : ""}`} aria-live="polite">
+      <div className="progress-top">
+        <div>
+          <p className="label label-with-icon" style={{ margin: 0 }}>
+            {isFailed ? <XCircle size={14} strokeWidth={1.8} /> : isDone ? <CheckCircle2 size={14} strokeWidth={1.8} /> : <Loader2 size={14} strokeWidth={1.8} className="spin-icon" />}
+            {isFailed ? "Scan failed" : isDone ? "Scan complete" : "Scan in progress"}
+          </p>
+          <div className="progress-repo">{scan.repository_url || (scan.source_type === "zip" ? "Uploaded ZIP archive" : scan.id)}</div>
+        </div>
+        <span className={`meta-pill progress-pct ${isFailed ? "fail" : isDone ? "pass" : ""}`}>{scan.status === "failed" ? "Error" : `${scan.progress}%`}</span>
+      </div>
+      <div className="progress-track"><span style={{ width: `${Math.max(2, scan.progress)}%` }} /></div>
+      <div className="stage-steps">
+        {STAGE_STEPS.map((s, i) => {
+          const done = isDone || (currentStageIdx >= 0 && i < currentStageIdx);
+          const active = !isDone && !isFailed && i === currentStageIdx;
+          return <span key={s.key} className={`stage-chip ${done ? "done" : active ? "active" : ""}`}>{done ? "✓ " : ""}{s.label}</span>;
+        })}
+      </div>
+      <p className={`progress-msg ${isFailed ? "error-text" : ""}`}>{scan.message || "Queued..."}</p>
+    </section>
+  );
+}
+
+function timeAgo(iso: string): string {
+  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return new Date(iso).toLocaleDateString();
 }
 
 export default function App() {
+  const [view, setView] = useState<View>("overview");
   const [sourceType, setSourceType] = useState<SourceType>("github");
-  const [repoUrl, setRepoUrl] = useState("https://github.com/your-org/your-repo");
+  const [repoUrl, setRepoUrl] = useState("https://github.com/pallets/click");
   const [branch, setBranch] = useState("");
+  const [token, setToken] = useState("");
+  const [llmEnabled, setLlmEnabled] = useState(true);
+  const [llmModel, setLlmModel] = useState("");
+  const [llmStatus, setLlmStatus] = useState<LlmStatus | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [scan, setScan] = useState<ScanRecord | null>(null);
-  const [report, setReport] = useState<Report>(DEMO_REPORT);
+  const [report, setReport] = useState<Report>(DEMO);
+  const [isDemo, setIsDemo] = useState(true);
+  const [latestRealReport, setLatestRealReport] = useState<Report | null>(null);
+  const [recentScans, setRecentScans] = useState<ScanRecord[]>([]);
+  const [loadingScanId, setLoadingScanId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string>("");
+  const [selectedFindingId, setSelectedFindingId] = useState<string>(DEMO.findings[0].id);
 
-  const maxUploadMb = 50;
+  const activeScan = scan && (scan.status === "queued" || scan.status === "running");
 
-  /* Poll scan status while a scan runs. */
+  function applyReport(nextReport: Report, demo: boolean) {
+    setReport(nextReport);
+    setIsDemo(demo);
+    const firstFinding = nextReport.findings[0] || null;
+    setSelectedFindingId(firstFinding?.id || "");
+    const ids = nodeIdsForFinding(firstFinding, nextReport.graph.nodes);
+    setSelectedNodeId(ids[0] || nextReport.graph.nodes[0]?.id || "");
+  }
+
+  // Initial LLM status and recent scans.
+  useEffect(() => {
+    let cancelled = false;
+    getLlmStatus().then((st) => {
+      if (!cancelled) setLlmStatus(st);
+    }).catch(() => {});
+    listScans().then((scans) => {
+      if (cancelled) return;
+      setRecentScans(scans);
+      const running = scans.find((s) => s.status === "running" || s.status === "queued");
+      if (running) setScan((prev) => prev ?? running);
+      const latestDone = scans.find((s) => s.status === "completed");
+      if (latestDone) {
+        getReport(latestDone.id).then((rep) => {
+          if (!cancelled) {
+            setLatestRealReport(rep);
+            applyReport(rep, false);
+            setScan(latestDone);
+          }
+        }).catch(() => {});
+      }
+    }).catch(() => {});
+    const refreshTimer = setInterval(() => {
+      listScans().then((s) => { if (!cancelled) setRecentScans(s); }).catch(() => {});
+    }, 10000);
+    return () => { cancelled = true; clearInterval(refreshTimer); };
+  }, []);
+
+  // Poll active scan to completion.
   useEffect(() => {
     if (!scan || (scan.status !== "queued" && scan.status !== "running")) return;
-    const timer = setInterval(async () => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const tick = async () => {
       try {
         const next = await getScan(scan.id);
+        if (cancelled) return;
         setScan(next);
         if (next.status === "completed") {
           const nextReport = await getReport(next.id);
-          setReport(nextReport);
+          if (cancelled) return;
+          setLatestRealReport(nextReport);
+          applyReport(nextReport, false);
+          setNotice(`Scan complete — showing real report for ${nextReport.scan.repository || "uploaded ZIP"}.`);
+          setError(null);
+          setView((v) => (v === "overview" ? "dashboard" : v));
+          setRecentScans(await listScans().catch(() => []));
+          return;
         }
+        if (next.status === "failed" || next.status === "canceled") {
+          if (!cancelled) {
+            setError(next.message || "Scan failed.");
+            setRecentScans(await listScans().catch(() => []));
+          }
+          return;
+        }
+        timer = setTimeout(tick, 1500);
       } catch {
-        /* Keep polling until the scan finishes or fails. */
+        if (!cancelled) timer = setTimeout(tick, 2500);
       }
-    }, 1200);
-    return () => clearInterval(timer);
-  }, [scan]);
+    };
+    timer = setTimeout(tick, 900);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [scan?.id, scan?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const categoryData = useMemo(
-    () => report.scores.categories.map((item) => ({ ...item, label: formatCategory(item.category), risk: 100 - item.score })),
-    [report],
-  );
-
-  const severityData = useMemo(() => {
-    const counts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-    for (const finding of report.findings) counts[finding.severity] = (counts[finding.severity] || 0) + 1;
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  const selectedFinding = useMemo(() => report.findings.find((f) => f.id === selectedFindingId) || report.findings[0] || null, [report, selectedFindingId]);
+  const nodes = report.graph.nodes as GraphNode[];
+  const edges = report.graph.edges as GraphEdge[];
+  useEffect(() => {
+    const ids = nodeIdsForFinding(selectedFinding, nodes);
+    if (ids[0]) setSelectedNodeId(ids[0]);
+  }, [selectedFindingId, report.scan.scan_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const impacted = useMemo(() => blastRadiusIds(selectedNodeId, edges, nodes), [selectedNodeId, edges, nodes]);
+  const selectedNode = nodes.find((n) => n.id === selectedNodeId) || null;
+  const gateFail = report.quality_gate.filter((g) => g.status === "fail").length;
+  const severityCounts = useMemo(() => {
+    const base = { critical: 0, high: 0, medium: 0, low: 0, info: 0 } as Record<string, number>;
+    for (const f of report.findings) base[f.severity] = (base[f.severity] || 0) + 1;
+    return Object.entries(base).map(([name, value]) => ({ name: fmt(name), value, key: name }));
+  }, [report]);
+  const categoryData = useMemo(() => report.scores.categories.map((c) => ({ name: fmt(c.category), score: c.score, findings: c.findings })), [report]);
+  const hotspotScatter = useMemo(() => report.hotspots.map((h) => ({ ...h, name: h.file_path.split("/").slice(-1)[0], z: Math.max(80, h.churn * 18) })), [report]);
+  const donutData = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const f of report.findings) m[f.category] = (m[f.category] || 0) + 1;
+    return Object.entries(m).map(([name, value]) => ({ name: fmt(name), value, key: name }));
   }, [report]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
-
+    setNotice(null);
     if (sourceType === "zip") {
-      if (!file) {
-        setError("Select a ZIP file to scan.");
-        return;
-      }
-      if (file.size > maxUploadMb * 1024 * 1024) {
-        setError(`The ZIP file is larger than ${maxUploadMb} MB.`);
-        return;
-      }
+      if (!file) return setError("Select a ZIP file to scan.");
+      if (file.size > 50 * 1024 * 1024) return setError("The ZIP file is larger than 50 MB.");
+    } else if (!repoUrl.trim()) {
+      return setError("Enter a repository HTTPS URL.");
     }
-
     const form = new FormData();
     form.append("source_type", sourceType);
     if (sourceType !== "zip") {
-      form.append("repository_url", repoUrl);
-      if (branch) form.append("branch", branch);
-    } else if (file) {
-      form.append("file", file);
-    }
-
+      form.append("repository_url", repoUrl.trim());
+      if (branch.trim()) form.append("branch", branch.trim());
+      if (token.trim()) form.append("token", token.trim());
+    } else if (file) { form.append("file", file); }
+    form.append("llm_enabled", String(llmEnabled));
+    if (llmModel.trim()) form.append("llm_model", llmModel.trim());
     try {
       setBusy(true);
       const created = await createScan(form);
+      setToken("");
       setScan(created);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Scan creation failed.");
-    } finally {
-      setBusy(false);
+      setView("dashboard");
+    } catch (err) { setError(err instanceof Error ? err.message : "Scan creation failed."); }
+    finally { setBusy(false); }
+  }
+
+  async function openRecentScan(rec: ScanRecord) {
+    setError(null);
+    setNotice(null);
+    if (rec.status === "completed") {
+      try {
+        setLoadingScanId(rec.id);
+        const rep = await getReport(rec.id);
+        setLatestRealReport(rep);
+        applyReport(rep, false);
+        setScan(rec);
+        setView("dashboard");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not load report.");
+      } finally {
+        setLoadingScanId(null);
+      }
+    } else if (rec.status === "queued" || rec.status === "running") {
+      setScan(rec);
+      setView("dashboard");
+    } else {
+      setScan(rec);
+      setError(rec.message || "This scan failed.");
+      setView("dashboard");
     }
+  }
+
+  function openSampleReport() {
+    applyReport(DEMO, true);
+    setNotice(null);
+    setView("report");
   }
 
   function exportReport() {
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `vetra-report-${report.scan.scan_id}.json`;
-    link.click();
+    const a = document.createElement("a");
+    a.href = url; a.download = `vetra-report-${report.scan.scan_id}.json`; a.click();
     URL.revokeObjectURL(url);
   }
 
-  const health = report.scores.health;
-  const slop = report.scores.slop;
+  const kpis = [
+    { label: "Code health", value: report.scores.health, suffix: "/100", tone: report.scores.health >= 75 ? "#5a9a74" : "#c98b2b", note: "Higher is better", icon: Activity, ringMax: 100, pct: Math.min(100, report.scores.health) },
+    { label: "AI code risk", value: report.scores.slop, suffix: "/100", tone: report.scores.slop < 35 ? "#5a9a74" : "#d97757", note: "Lower is better", icon: ShieldAlert, ringMax: 100, pct: Math.min(100, report.scores.slop) },
+    { label: "Tech debt", value: report.scores.technical_debt_hours, suffix: "h", tone: "#c98b2b", note: "Estimated fix effort", icon: Clock3, ringMax: 60, pct: Math.min(100, (report.scores.technical_debt_hours / 60) * 100) },
+    { label: "Duplication", value: report.scores.duplication_pct, suffix: "%", tone: report.scores.duplication_pct < 5 ? "#5a9a74" : "#c98b2b", note: "Target < 5%", icon: Copy, ringMax: 20, pct: Math.min(100, (report.scores.duplication_pct / 20) * 100) },
+    { label: "Coverage", value: report.scores.coverage_pct, suffix: "%", tone: report.scores.coverage_pct >= 60 ? "#5a9a74" : "#c98b2b", note: "Static test-ref estimate", icon: CheckCircle2, ringMax: 100, pct: Math.min(100, report.scores.coverage_pct) },
+    { label: "Findings", value: report.findings.length, suffix: "", tone: "#6b86b8", note: `${report.findings.filter((f) => f.severity === "critical" || f.severity === "high").length} high impact`, icon: Bug, ringMax: 20, pct: Math.min(100, (report.findings.length / 20) * 100) },
+  ];
 
+
+  const Nav = () => (
+    <header className="topbar">
+      <div className="brand" onClick={() => setView("overview")} style={{ cursor: "pointer" }}>
+        <img src="/vetra-logo.png" alt="Vetra logo" className="brand-logo" />
+        <div>
+          <div className="brand-name">Vetra</div>
+          <div className="brand-sub">Code audit & AI code checks</div>
+        </div>
+      </div>
+      <nav className="nav">
+        <button className={`nav-link ${view === "overview" ? "active" : ""}`} onClick={() => { setView("overview"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><LayoutGrid size={15} strokeWidth={1.7} />Overview</button>
+        <button className={`nav-link ${view === "dashboard" ? "active" : ""}`} onClick={() => { setView("dashboard"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><LayoutDashboard size={15} strokeWidth={1.7} />Workspace</button>
+        <button className={`nav-link ${view === "report" ? "active" : ""}`} onClick={() => { setView("report"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><FileText size={15} strokeWidth={1.7} />Report</button>
+      </nav>
+      <div className="topbar-right">
+        {llmStatus && (
+          <span className="meta-pill llm-pill" title={llmStatus.available ? `Ollama at ${llmStatus.base_url}` : llmStatus.reason}>
+            <Cpu size={12} strokeWidth={1.7} />
+            <span className={`dot ${llmStatus.available ? "completed" : "failed"}`} />
+            {llmStatus.available ? (llmStatus.model || "Local LLM") : "LLM offline"}
+          </span>
+        )}
+        <span className="meta-pill status-pill">
+          <span className={`dot ${activeScan ? "running" : isDemo ? "demo" : "completed"}`} />
+          {activeScan ? `Scanning · ${scan!.progress}%` : isDemo ? "Sample report" : "Live report"}
+        </span>
+        <button className="btn-primary-sm" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}><ScanLine size={15} strokeWidth={1.8} />Scan a repository</button>
+      </div>
+    </header>
+  );
+
+  const ScanForm = ({ compact = false }: { compact?: boolean }) => (
+    <div className={`panel panel-pad scan-panel ${compact ? "compact" : ""}`} id="scan-panel">
+      <div className="panel-head" style={{ marginBottom: 14 }}>
+        <div>
+          <p className="label" style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 8 }}><GitBranch size={14} strokeWidth={1.6} />Start a scan</p>
+          <h2 className="panel-title" style={{ marginTop: 8 }}>Analyze a repository</h2>
+          {!compact && <p className="panel-sub">Connect a repo or upload a ZIP. Vetra reads code only.</p>}
+        </div>
+      </div>
+      <div className="tabs">
+        <button type="button" className={`tab ${sourceType === "github" ? "active" : ""}`} onClick={() => setSourceType("github")}><Github size={15} strokeWidth={1.7} /> GitHub</button>
+        <button type="button" className={`tab ${sourceType === "gitlab" ? "active" : ""}`} onClick={() => setSourceType("gitlab")}><Gitlab size={15} strokeWidth={1.7} /> GitLab</button>
+        <button type="button" className={`tab ${sourceType === "zip" ? "active" : ""}`} onClick={() => setSourceType("zip")}><FolderArchive size={15} strokeWidth={1.7} /> ZIP upload</button>
+      </div>
+      <form onSubmit={handleSubmit}>
+        {sourceType !== "zip" ? (
+          <>
+            <div className={compact ? "" : "form-row"}>
+              <label className="field" style={{ marginBottom: compact ? 14 : 0 }}><span className="field-label"><Link2 size={12} strokeWidth={1.7} />Repository URL</span><input value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://github.com/org/repo" /></label>
+              <label className="field" style={{ marginBottom: compact ? 14 : 0 }}><span className="field-label"><GitBranch size={12} strokeWidth={1.7} />Branch <span className="muted-inline">(optional)</span></span><input value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="main" /></label>
+            </div>
+            <label className="field">
+              <span className="field-label"><KeyRound size={12} strokeWidth={1.7} />Access token <span className="muted-inline">(private repos only, never stored)</span></span>
+              <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="ghp_... or glpat-..." autoComplete="off" />
+            </label>
+          </>
+        ) : (
+          <label className="field"><span className="field-label"><FolderArchive size={12} strokeWidth={1.7} />Repository ZIP (max 50 MB)</span><input type="file" accept=".zip" onChange={(e) => setFile(e.target.files?.[0] || null)} /></label>
+        )}
+
+        <div className="llm-options">
+          <label className="checkbox-row">
+            <input type="checkbox" checked={llmEnabled} onChange={(e) => setLlmEnabled(e.target.checked)} />
+            <span><Sparkles size={12} strokeWidth={1.8} style={{ verticalAlign: -2, marginRight: 5 }} />AI specialist review <span className="muted-inline">(LlamaIndex + local Ollama)</span></span>
+          </label>
+          {llmEnabled && (
+            <div className="llm-model-row">
+              <select value={llmModel} onChange={(e) => setLlmModel(e.target.value)} aria-label="LLM model">
+                <option value="">{llmStatus?.available ? `Default (${llmStatus.model || "qwen2.5-coder:3b"})` : "Default (qwen2.5-coder:3b)"}</option>
+                {(llmStatus?.models?.length ? llmStatus.models : ["qwen2.5-coder:3b", "qwen2.5-coder:7b"]).map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+              <span className="llm-hint">
+                {llmStatus === null
+                  ? "Checking local Ollama..."
+                  : llmStatus.available
+                    ? "Ollama connected. Falls back to static-only results if budget is exceeded."
+                    : "Ollama not reachable — scan runs static-only. Start with: ollama serve"}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="scan-actions">
+          <button className="primary-btn" type="submit" disabled={busy || !!activeScan}>
+            {busy ? "Starting scan..." : activeScan ? <>Scanning ({scan?.progress}%) <Loader2 size={15} className="spin-icon" /></> : <>Run scan <ArrowRight size={16} strokeWidth={1.8} /></>}
+          </button>
+          <span className="helper" style={{ margin: 0 }}><Lock size={13} strokeWidth={1.7} />Read-only scan. Code is never executed. ZIP limit 50 MB.</span>
+        </div>
+        {error && <div className="error" role="alert">{error}</div>}
+        {notice && !activeScan && <div className="notice">{notice}</div>}
+      </form>
+    </div>
+  );
   return (
     <div className="app">
-      <div className="ambient ambient-a" />
-      <div className="ambient ambient-b" />
+      <div className="shell">
+        <Nav />
 
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark">V</div>
-          <div>
-            <div className="brand-name">Vetra</div>
-            <div className="brand-sub">Code audit intelligence</div>
-          </div>
-        </div>
-        <div className="topbar-right">
-          <span className="pill">v1 prototype</span>
-          <span className="pill pill-muted">50 MB ZIP limit</span>
-        </div>
-      </header>
-
-      <main className="shell">
-        <section className="hero">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <p className="eyebrow">AI slop. Real risk. Clear fixes.</p>
-            <h1>See the truth inside your codebase.</h1>
-            <p className="hero-copy">
-              Vetra scans a repository, finds security and quality problems, and turns the evidence into a premium report.
-            </p>
-          </motion.div>
-
-          <motion.form className="scan-card glass" onSubmit={handleSubmit} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}>
-            <div className="source-tabs">
-              {([
-                { id: "github", label: "GitHub", icon: <Github size={16} /> },
-                { id: "gitlab", label: "GitLab", icon: <Gitlab size={16} /> },
-                { id: "zip", label: "ZIP upload", icon: <FileArchive size={16} /> },
-              ] as const).map((item) => (
-                <button key={item.id} type="button" className={`tab ${sourceType === item.id ? "active" : ""}`} onClick={() => setSourceType(item.id)}>
-                  {item.icon}
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            {sourceType !== "zip" ? (
-              <div className="field-grid">
-                <label className="field">
-                  <span>Repository URL</span>
-                  <input value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://github.com/org/repo" />
-                </label>
-                <label className="field">
-                  <span>Branch (optional)</span>
-                  <input value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="main" />
-                </label>
+        {view === "overview" && (
+          <>
+            <section className="hero hero-centered">
+              <div className="hero-copy hero-copy-centered">
+                <p className="eyebrow">Code audit platform</p>
+                <h1>Know what to fix before it ships.</h1>
+                <p className="hero-lead">Vetra scans Python, JavaScript, and TypeScript codebases for security, reliability, architecture debt, and AI-generated code risks. Every finding includes evidence.</p>
+                <div className="hero-actions hero-actions-centered">
+                  <button className="primary-btn" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}>Scan a repository <ArrowRight size={16} strokeWidth={1.8} /></button>
+                  <button className="ghost-btn" onClick={openSampleReport}>See a sample report <ArrowRight size={14} strokeWidth={1.6} /></button>
+                </div>
               </div>
-            ) : (
-              <label className="field">
-                <span>Repository ZIP (max {maxUploadMb} MB)</span>
-                <input type="file" accept=".zip" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-              </label>
-            )}
 
-            <div className="scan-actions">
-              <button className="primary-btn" type="submit" disabled={busy}>
-                <Sparkles size={16} />
-                {busy ? "Starting scan..." : "Run deep scan"}
-              </button>
-              <div className="scan-status">
-                {scan ? (
-                  <>
-                    <span className={`status-dot status-${scan.status}`} />
-                    <span>{scan.message} ({scan.progress}%)</span>
-                  </>
-                ) : (
-                  <span className="muted">No scan running. Demo report shown.</span>
-                )}
-              </div>
-            </div>
-            {error && <div className="error">{error}</div>}
-          </motion.form>
-        </section>
-
-        <section className="kpi-grid">
-          <div className="kpi-card glass">
-            <div className="kpi-label"><Shield size={16} /> Health score</div>
-            <div className="kpi-value">{health}<span>/100</span></div>
-            <div className="kpi-bar"><div className="kpi-fill good" style={{ width: `${health}%` }} /></div>
-            <div className="kpi-note">Higher is better.</div>
-          </div>
-          <div className="kpi-card glass">
-            <div className="kpi-label"><AlertTriangle size={16} /> AI slop score</div>
-            <div className="kpi-value">{slop}<span>/100</span></div>
-            <div className="kpi-bar"><div className="kpi-fill warn" style={{ width: `${slop}%` }} /></div>
-            <div className="kpi-note">Lower is better.</div>
-          </div>
-          <div className="kpi-card glass">
-            <div className="kpi-label"><CheckCircle2 size={16} /> Findings</div>
-            <div className="kpi-value">{report.findings.length}<span> items</span></div>
-            <div className="kpi-bar"><div className="kpi-fill info" style={{ width: `${Math.min(100, report.findings.length * 12)}%` }} /></div>
-            <div className="kpi-note">Evidence-backed issues.</div>
-          </div>
-          <div className="kpi-card glass">
-            <div className="kpi-label"><Box size={16} /> Scan time</div>
-            <div className="kpi-value">{report.scan.duration_seconds}<span>s</span></div>
-            <div className="kpi-bar"><div className="kpi-fill neutral" style={{ width: "42%" }} /></div>
-            <div className="kpi-note">Target: under 10 minutes for 50k LOC.</div>
-          </div>
-        </section>
-
-        <section className="grid-2">
-          <div className="panel glass">
-            <div className="panel-head">
-              <div>
-                <p className="panel-eyebrow">Trend</p>
-                <h2>Health and slop over time</h2>
-              </div>
-              <span className="muted">Demo trend</span>
-            </div>
-            <div className="chart-wrap">
-              <ResponsiveContainer width="100%" height={280}>
-                <AreaChart data={TREND} margin={{ left: -10, right: 10, top: 10, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="healthG" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8ab4ff" stopOpacity={0.5} />
-                      <stop offset="95%" stopColor="#8ab4ff" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="slopG" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#ff8a5c" stopOpacity={0.45} />
-                      <stop offset="95%" stopColor="#ff8a5c" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-                  <XAxis dataKey="name" stroke="#8a8f98" tickLine={false} axisLine={false} />
-                  <YAxis stroke="#8a8f98" tickLine={false} axisLine={false} />
-                  <Tooltip contentStyle={{ background: "#14161b", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12 }} />
-                  <Area type="monotone" dataKey="health" stroke="#8ab4ff" fill="url(#healthG)" strokeWidth={2.2} />
-                  <Area type="monotone" dataKey="slop" stroke="#ff8a5c" fill="url(#slopG)" strokeWidth={2.2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="panel glass">
-            <div className="panel-head">
-              <div>
-                <p className="panel-eyebrow">Category balance</p>
-                <h2>Where the code needs care</h2>
-              </div>
-            </div>
-            <div className="chart-wrap">
-              <ResponsiveContainer width="100%" height={280}>
-                <RadarChart data={categoryData}>
-                  <PolarGrid stroke="rgba(255,255,255,0.08)" />
-                  <PolarAngleAxis dataKey="label" tick={{ fill: "#9aa0aa", fontSize: 12 }} />
-                  <Radar dataKey="score" stroke="#7dd3a8" fill="#7dd3a8" fillOpacity={0.25} strokeWidth={2} />
-                </RadarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </section>
-
-        <section className="grid-2">
-          <div className="panel glass">
-            <div className="panel-head">
-              <div>
-                <p className="panel-eyebrow">3D risk map</p>
-                <h2>Category risk volume</h2>
-              </div>
-              <span className="muted">Drag to rotate</span>
-            </div>
-            <div className="three-wrap">
-              <Canvas camera={{ position: [4.2, 3.2, 4.2], fov: 45 }}>
-                <ambientLight intensity={0.7} />
-                <directionalLight position={[5, 5, 5]} intensity={1.2} />
-                <pointLight position={[-4, 2, -2]} intensity={20} color="#8ab4ff" />
-                <RiskBars data={report.scores.categories} />
-                <OrbitControls enablePan={false} minDistance={5} maxDistance={9} />
-              </Canvas>
-            </div>
-            <div className="legend-row">
-              {report.scores.categories.map((item) => (
-                <span key={item.category} className="legend-item">{formatCategory(item.category)}</span>
-              ))}
-            </div>
-          </div>
-
-          <div className="panel glass">
-            <div className="panel-head">
-              <div>
-                <p className="panel-eyebrow">Severity mix</p>
-                <h2>Findings by severity</h2>
-              </div>
-            </div>
-            <div className="chart-wrap">
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={severityData} margin={{ left: -10, right: 10, top: 10, bottom: 0 }}>
-                  <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-                  <XAxis dataKey="name" stroke="#8a8f98" tickLine={false} axisLine={false} />
-                  <YAxis stroke="#8a8f98" tickLine={false} axisLine={false} allowDecimals={false} />
-                  <Tooltip contentStyle={{ background: "#14161b", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12 }} />
-                  <Bar dataKey="value" radius={[8, 8, 0, 0]}>
-                    {severityData.map((entry) => <Cell key={entry.name} fill={SEVERITY_COLORS[entry.name] || "#8ab4ff"} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </section>
-
-        <section className="grid-report">
-          <div className="panel glass">
-            <div className="panel-head">
-              <div>
-                <p className="panel-eyebrow">Premium report</p>
-                <h2>Executive summary</h2>
-              </div>
-              <button className="ghost-btn" onClick={exportReport}>
-                Export JSON <ArrowUpRight size={14} />
-              </button>
-            </div>
-            <p className="summary-text">{report.summary.executive_summary}</p>
-            <div className="report-cols">
-              <div>
-                <h3>Key risks</h3>
-                <ul className="clean-list">
-                  {report.summary.key_risks.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-              </div>
-              <div>
-                <h3>Fix first</h3>
-                <ul className="clean-list">
-                  {report.summary.fix_first.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div className="panel glass">
-            <div className="panel-head">
-              <div>
-                <p className="panel-eyebrow">Hotspots</p>
-                <h2>Files that need attention</h2>
-              </div>
-            </div>
-            <div className="hotspot-list">
-              {report.hotspots.map((spot) => {
-                const width = Math.min(100, (spot.score / 260) * 100);
-                return (
-                  <div key={spot.file_path} className="hotspot">
-                    <div className="hotspot-top">
-                      <span className="hotspot-file">{spot.file_path}</span>
-                      <span className="hotspot-score">{spot.score.toFixed(0)}</span>
-                    </div>
-                    <div className="kpi-bar"><div className="kpi-fill warn" style={{ width: `${width}%` }} /></div>
-                    <div className="hotspot-meta">churn {spot.churn} · complexity {spot.complexity}</div>
+              <div className="hero-showcase" aria-label="Product preview">
+                <button type="button" className="shot-card shot-card-left" onClick={() => { setView("dashboard"); setTimeout(() => document.getElementById("workspace-findings")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); }} aria-label="Open findings and evidence in workspace">
+                  <div className="shot-bar">
+                    <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
+                    <span className="shot-title"><FileSearch size={13} strokeWidth={1.8} />Findings &amp; evidence</span>
                   </div>
+                  <div className="shot-img-wrap"><img src="/screenshots/dashboard-findings.png" alt="Vetra findings and evidence view" /></div>
+                </button>
+                <button type="button" className="shot-card shot-card-main" onClick={() => { setView("dashboard"); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label="Open workspace dashboard">
+                  <div className="shot-bar">
+                    <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
+                    <span className="shot-title"><LayoutDashboard size={13} strokeWidth={1.8} />Workspace dashboard</span>
+                  </div>
+                  <div className="shot-img-wrap"><img src="/screenshots/dashboard-workspace.png" alt="Vetra workspace dashboard with KPIs, quality gate, and dependency graph" /></div>
+                </button>
+                <button type="button" className="shot-card shot-card-right" onClick={() => { setView("report"); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label="Open audit report">
+                  <div className="shot-bar">
+                    <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
+                    <span className="shot-title"><ShieldCheck size={13} strokeWidth={1.8} />Audit report</span>
+                  </div>
+                  <div className="shot-img-wrap"><img src="/screenshots/report-summary.png" alt="Vetra audit report summary and quality gate" /></div>
+                </button>
+              </div>
+            </section>
+
+            <section className="feature-grid feature-grid-light">
+              <div className="feature">
+                <div className="feature-icon"><FileSearch size={20} strokeWidth={1.6} /></div>
+                <h3>Evidence-first findings</h3>
+                <p>Every issue includes the file, snippet, severity, and a recommended fix.</p>
+              </div>
+              <div className="feature">
+                <div className="feature-icon"><Network size={20} strokeWidth={1.6} /></div>
+                <h3>Blast radius</h3>
+                <p>See dependency impact and connected modules before a change reaches production.</p>
+              </div>
+              <div className="feature">
+                <div className="feature-icon"><ShieldCheck size={20} strokeWidth={1.6} /></div>
+                <h3>Clear quality gate</h3>
+                <p>A quality gate, risk ratings, and fix order help your team decide what to do first.</p>
+              </div>
+            </section>
+
+            <section className="connect-section" style={{ marginTop: 56 }}>
+              <div className="connect-copy">
+                <p className="eyebrow">Start a scan</p>
+                <h2>Bring your code.</h2>
+                <p className="panel-sub" style={{ fontSize: 18, lineHeight: 1.8, maxWidth: 460, color: "#5f5e5a" }}>Connect GitHub, GitLab, or upload a ZIP. Read-only analysis — your code is never executed.</p>
+              </div>
+              <ScanForm />
+            </section>
+
+            {activeScan && <div style={{ marginTop: 24 }}><ScanProgressPanel scan={scan!} /></div>}
+
+            {recentScans.length > 0 && (
+              <section style={{ marginTop: 32 }}>
+                <div className="panel panel-pad">
+                  <div className="panel-head" style={{ marginBottom: 10 }}>
+                    <div>
+                      <p className="label label-with-icon" style={{ margin: 0 }}><History size={13} strokeWidth={1.8} />Recent scans</p>
+                      <h2 className="panel-title" style={{ marginTop: 6 }}>Open a saved audit</h2>
+                    </div>
+                    <span className="meta-pill muted">{recentScans.length} scans stored locally</span>
+                  </div>
+                  <div className="recent-grid">
+                    {recentScans.slice(0, 6).map((rec) => (
+                      <button key={rec.id} type="button" className="recent-card" onClick={() => openRecentScan(rec)}>
+                        <div className="recent-card-top">
+                          <span className={`dot ${rec.status}`} />
+                          <span className="recent-status">{rec.status === "completed" ? "Completed" : rec.status === "failed" ? "Failed" : `${rec.progress}%`}</span>
+                          <span className="recent-time">{timeAgo(rec.created_at)}</span>
+                        </div>
+                        <div className="recent-repo">{rec.repository_url || `ZIP scan · ${rec.id.slice(0, 8)}`}</div>
+                        <div className="recent-meta">
+                          {rec.files_scanned ? `${rec.files_scanned} files · ` : ""}{rec.status === "completed" ? `Health report ready` : rec.stage}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+          </>
+        )}
+
+        {view === "dashboard" && (
+          <>
+            <div className="page-head">
+              <div>
+                <p className="eyebrow">Workspace</p>
+                <h1 className="page-title">Dashboard</h1>
+                <p className="page-lead">Run scans and review code health, risk, and findings.</p>
+              </div>
+              <div className="page-head-right">
+                <span className="meta-pill muted"><FolderGit2 size={13} strokeWidth={1.7} />{report.scan.repository || "No repository"}</span>
+                <span className="meta-pill muted"><FileCode2 size={13} strokeWidth={1.7} />{report.scan.files_scanned} files · {report.scan.lines_scanned.toLocaleString()} LOC</span>
+                {report.scan.commit_sha && <span className="meta-pill muted"><GitBranch size={13} strokeWidth={1.7} />{report.scan.commit_sha.slice(0, 10)}</span>}
+              </div>
+            </div>
+
+            {scan && (activeScan || scan.status === "failed") && <div style={{ marginBottom: 18 }}><ScanProgressPanel scan={scan} /></div>}
+            {isDemo && (
+              <div className="sample-banner">
+                <span><Sparkles size={14} strokeWidth={1.8} />You are viewing a <strong>sample report</strong>. Run a scan or open a recent scan to see real results.</span>
+                <div className="sample-banner-actions">
+                  {latestRealReport && <button type="button" className="ghost-btn-sm" onClick={() => applyReport(latestRealReport, false)}>Latest real report</button>}
+                  <button type="button" className="btn-primary-sm" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth" }), 80); }}>Run a scan</button>
+                </div>
+              </div>
+            )}
+            {error && !activeScan && scan?.status !== "failed" && <div className="error-banner" role="alert">{error}</div>}
+
+            <section className="kpi-row" aria-label="Key metrics">
+              {kpis.map((k) => {
+                const Icon = k.icon;
+                return (
+                  <article className="panel kpi kpi-card" key={k.label}>
+                    <div className="kpi-head-row">
+                      <span className="kpi-icon" style={{ color: k.tone, background: `${k.tone}14` }}><Icon size={17} strokeWidth={1.8} /></span>
+                      <span className="kpi-label">{k.label}</span>
+                    </div>
+                    <div className="kpi-value">{k.value}<span>{k.suffix}</span></div>
+                    <div className="kpi-bar"><span style={{ width: `${k.pct}%`, background: k.tone }} /></div>
+                    <div className="kpi-delta">{k.note}</div>
+                  </article>
                 );
               })}
-            </div>
-          </div>
-        </section>
+            </section>
 
-        <section className="panel glass">
-          <div className="panel-head">
-            <div>
-              <p className="panel-eyebrow">Findings</p>
-              <h2>Evidence-backed issues</h2>
-            </div>
-            <span className="muted">{report.findings.length} findings</span>
-          </div>
-          <div className="findings">
-            {report.findings.map((finding) => (
-              <article key={finding.id} className="finding">
-                <div className="finding-top">
-                  <div className="finding-title-row">
-                    <span className="severity" style={{ color: SEVERITY_COLORS[finding.severity], borderColor: `${SEVERITY_COLORS[finding.severity]}55` }}>
-                      {finding.severity}
-                    </span>
-                    <h3>{finding.title}</h3>
-                  </div>
-                  <span className="finding-meta">{formatCategory(finding.category)} · {Math.round(finding.confidence * 100)}% confidence</span>
-                </div>
-                <p className="finding-desc">{finding.description}</p>
-                <div className="finding-grid">
-                  <div>
-                    <div className="finding-label">Impact</div>
-                    <p>{finding.impact}</p>
-                  </div>
-                  <div>
-                    <div className="finding-label">Fix</div>
-                    <p>{finding.remediation}</p>
-                  </div>
-                </div>
-                {finding.evidence[0] && (
-                  <div className="evidence">
-                    <div className="evidence-file">
-                      {finding.evidence[0].file_path}:{finding.evidence[0].line_start}
+            <div className="layout">
+              <aside className="sidebar">
+                <ScanForm compact />
+                {recentScans.length > 0 && (
+                  <div className="panel panel-pad">
+                    <div className="panel-head">
+                      <div><p className="label label-with-icon" style={{ margin: 0 }}><History size={13} strokeWidth={1.8} />Recent scans</p><h2 className="panel-title" style={{ marginTop: 8 }}>Switch report</h2></div>
                     </div>
-                    <pre>{finding.evidence[0].snippet}</pre>
+                    <div className="recent-list">
+                      {recentScans.slice(0, 8).map((rec) => (
+                        <button key={rec.id} type="button" className={`recent-item ${report.scan.scan_id === rec.id ? "active" : ""}`} onClick={() => openRecentScan(rec)}>
+                          <div className="recent-item-head">
+                            <span className={`dot ${rec.status}`} />
+                            <span className="recent-item-title">{rec.repository_url ? rec.repository_url.replace(/^https?:\/\//, "") : `ZIP · ${rec.id.slice(0, 8)}`}</span>
+                          </div>
+                          <div className="recent-item-sub">
+                            {loadingScanId === rec.id ? "Loading..." : rec.status === "completed" ? `${rec.files_scanned} files · ${timeAgo(rec.created_at)}` : rec.status === "failed" ? "Failed" : `${rec.progress}% · ${rec.stage}`}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
-              </article>
-            ))}
+                <div className="panel panel-pad">
+                  <div className="panel-head">
+                    <div><p className="label label-with-icon" style={{ margin: 0 }}><ShieldCheck size={13} strokeWidth={1.8} />Quality gate</p><h2 className="panel-title" style={{ marginTop: 8 }}>Release checks</h2></div>
+                    <span className={`gate-summary ${gateFail === 0 ? "pass" : "fail"}`}>{gateFail === 0 ? "Passed" : `${gateFail} failed`}</span>
+                  </div>
+                  <div className="gate-list">
+                    {report.quality_gate.map((g) => (
+                      <div className="gate-item" key={g.name}>
+                        <div className={`gate-icon ${g.status}`}>{g.status === "pass" ? <CheckCircle2 size={16} strokeWidth={1.8} /> : <AlertTriangle size={16} strokeWidth={1.8} />}</div>
+                        <div><div className="gate-name">{g.name}</div><div className="gate-meta">Target: {g.target}</div></div>
+                        <div className="gate-val">{g.actual}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="panel panel-pad">
+                  <div className="panel-head"><div><p className="label label-with-icon" style={{ margin: 0 }}><Gauge size={13} strokeWidth={1.8} />Ratings</p><h2 className="panel-title" style={{ marginTop: 8 }}>Risk areas</h2></div></div>
+                  <div className="ratings">
+                    {report.ratings.map((r) => {
+                      const RIcon = ratingIcon(r.area);
+                      return (
+                      <div className="rating-card" key={r.area}>
+                        <div className="rating-top"><span className="rating-area rating-area-icon"><RIcon size={12} strokeWidth={1.8} />{r.area}</span><span className={`rating-grade grade-${r.grade}`}>{r.grade}</span></div>
+                        <div className="rating-val">{r.value}</div>
+                      </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </aside>
+
+              <main className="main">
+                <section className="grid-main">
+                  <div className="panel panel-pad">
+                    <div className="panel-head">
+                      <div><p className="label label-with-icon" style={{ margin: 0 }}><Network size={13} strokeWidth={1.8} />Knowledge graph</p><h2 className="panel-title" style={{ marginTop: 8 }}>Dependency map and blast radius</h2><p className="panel-sub">Select a node to see connected impact. Select a finding to focus its module.</p></div>
+                      <span className="meta-pill muted"><Radar size={13} strokeWidth={1.7} />{impacted.size} modules in radius</span>
+                    </div>
+                    <div className="graph-wrap"><KnowledgeGraph nodes={nodes} edges={edges} selectedId={selectedNodeId} impacted={impacted} onSelect={setSelectedNodeId} /></div>
+                    <div className="graph-legend">
+                      <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.low }} />Low</span>
+                      <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.medium }} />Medium</span>
+                      <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.high }} />High</span>
+                      <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.critical }} />Critical</span>
+                      <span className="legend"><span className="legend-dot" style={{ background: "#d97757" }} />Blast radius</span>
+                    </div>
+                    {selectedNode && <div className="node-detail"><h4>{selectedNode.label} <span style={{ color: RISK_COLOR[selectedNode.risk], fontSize: 12, marginLeft: 8 }}>{selectedNode.risk} risk</span></h4><p>Blast radius: {impacted.size} connected modules. A change in this module can affect {Math.max(0, impacted.size - 1)} other modules in the current graph.</p></div>}
+                  </div>
+
+                  <div className="panel panel-pad">
+                    <div className="panel-head"><div><p className="label label-with-icon" style={{ margin: 0 }}><BarChart3 size={13} strokeWidth={1.8} />Category health</p><h2 className="panel-title" style={{ marginTop: 8 }}>Score by area</h2><p className="panel-sub">Based on severity, density, and confidence.</p></div></div>
+                    <div style={{ height: 280, minWidth: 0 }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={categoryData} layout="vertical" margin={{ left: 8, right: 16, top: 8, bottom: 0 }}>
+                          <CartesianGrid stroke="rgba(29,29,27,0.06)" horizontal={false} />
+                          <XAxis type="number" domain={[0, 100]} stroke="#8a8882" tickLine={false} axisLine={false} />
+                          <YAxis type="category" dataKey="name" stroke="#5f5e5a" tickLine={false} axisLine={false} width={96} />
+                          <Tooltip cursor={{ fill: "rgba(255,255,255,0.03)" }} contentStyle={{ background: "#ffffff", border: "1px solid #e6e3dd", borderRadius: 10, color: "#1d1d1b" }} formatter={(v: number) => [`${v}/100`, "Score"]} />
+                          <Bar dataKey="score" radius={[0, 7, 7, 0]} barSize={18}>
+                            {categoryData.map((c) => <Cell key={c.name} fill={c.score >= 80 ? "#5a9a74" : c.score >= 65 ? "#7a8fa8" : "#d97757"} />)}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div style={{ marginTop: 20 }}>
+                      <div className="label label-with-icon" style={{ marginBottom: 10 }}><Layers size={12} strokeWidth={1.8} />Severity distribution</div>
+                      <div style={{ height: 160 }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={severityCounts} margin={{ left: -10, right: 10, top: 5, bottom: 0 }}>
+                            <CartesianGrid stroke="rgba(29,29,27,0.06)" vertical={false} />
+                            <XAxis dataKey="name" stroke="#8a8882" tickLine={false} axisLine={false} />
+                            <YAxis stroke="#8a8882" tickLine={false} axisLine={false} allowDecimals={false} />
+                            <Tooltip cursor={{ fill: "rgba(29,29,27,0.03)" }} contentStyle={{ background: "#ffffff", border: "1px solid #e6e3dd", borderRadius: 10, color: "#1d1d1b", fontSize: 12 }} />
+                            <Bar dataKey="value" radius={[7, 7, 0, 0]} barSize={40}>
+                              {severityCounts.map((s) => <Cell key={s.key} fill={SEV_COLOR[s.key] || "#7ea7ff"} />)}
+                            </Bar>
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="grid-equal">
+                  <div className="panel panel-pad">
+                    <div className="panel-head"><div><p className="label label-with-icon" style={{ margin: 0 }}><Flame size={13} strokeWidth={1.8} />Hotspot map</p><h2 className="panel-title" style={{ marginTop: 8 }}>Churn vs complexity</h2><p className="panel-sub">Files in the top-right area need attention first.</p></div></div>
+                    <div style={{ height: 300 }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ScatterChart margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
+                          <CartesianGrid stroke="rgba(29,29,27,0.06)" />
+                          <XAxis type="number" dataKey="churn" name="Churn" domain={[0, (max: number) => Math.max(5, Math.ceil((max || 5) * 1.2))]} stroke="#8a8882" tickLine={false} axisLine={false} label={{ value: "Churn (commits in last 100)", position: "insideBottom", offset: -2, fill: "#7f8690", fontSize: 11 }} />
+                          <YAxis type="number" dataKey="complexity" name="Complexity" stroke="#8a8882" tickLine={false} axisLine={false} label={{ value: "Complexity", angle: -90, position: "insideLeft", fill: "#7f8690", fontSize: 11 }} />
+                          <ZAxis type="number" dataKey="z" range={[80, 260]} />
+                          <Tooltip cursor={{ strokeDasharray: "3 3" }} content={({ payload }) => {
+                            const p = payload?.[0]?.payload as (typeof hotspotScatter)[number] | undefined;
+                            if (!p) return null;
+                            return <div className="chart-tip"><div className="chart-tip-title">{p.file_path}</div><div>Churn: {p.churn} · Complexity: {p.complexity} · Health: {p.health}</div></div>;
+                          }} />
+                          <Scatter data={hotspotScatter}>
+                            {hotspotScatter.map((h) => <Cell key={h.file_path} fill={h.health < 60 ? "#c45d4c" : h.health < 75 ? "#d2a24a" : "#6b86b8"} />)}
+                          </Scatter>
+                        </ScatterChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  <div className="panel panel-pad">
+                    <div className="panel-head"><div><p className="label label-with-icon" style={{ margin: 0 }}><PieChart size={13} strokeWidth={1.8} />Issue mix</p><h2 className="panel-title" style={{ marginTop: 8 }}>Findings by category</h2><p className="panel-sub">Where the current risk is concentrated.</p></div></div>
+                    <div className="donut-row">
+                      <div style={{ width: "100%", maxWidth: 220, height: 210, justifySelf: "center" }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie data={donutData} dataKey="value" nameKey="name" innerRadius={62} outerRadius={92} paddingAngle={3} stroke="none">
+                              {donutData.map((d, i) => <Cell key={d.name} fill={["#c45d4c", "#d97757", "#d2a24a", "#6b86b8", "#5a9a74", "#8a7a6a"][i % 6]} />)}
+                            </Pie>
+                            <Tooltip contentStyle={{ background: "#ffffff", border: "1px solid #e6e3dd", borderRadius: 10, color: "#1d1d1b" }} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <div className="donut-legend">
+                        {donutData.map((d, i) => (
+                          <div className="donut-legend-row" key={d.name}><span className="legend-dot" style={{ background: ["#c45d4c", "#d97757", "#d2a24a", "#6b86b8", "#5a9a74", "#8a7a6a"][i % 6] }} /><span className="donut-name">{d.name}</span><span className="donut-val">{d.value}</span></div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="panel panel-pad" id="workspace-findings" style={{ scrollMarginTop: 90 }}>
+                  <div className="panel-head">
+                    <div><p className="label label-with-icon" style={{ margin: 0 }}><FileSearch size={13} strokeWidth={1.8} />Findings</p><h2 className="panel-title" style={{ marginTop: 8 }}>Evidence and remediation</h2><p className="panel-sub">Select a finding to focus its module in the dependency graph above.</p></div>
+                    <button className="export-btn" onClick={() => setView("report")}>View full report <ArrowRight size={13} strokeWidth={1.8} /></button>
+                  </div>
+                  <FindingsExplorer key={report.scan.scan_id} findings={report.findings} selectedId={selectedFinding?.id} onSelect={setSelectedFindingId} />
+                </section>
+              </main>
+            </div>
+          </>
+        )}
+
+        {view === "report" && (
+          <div className="report-page">
+            {isDemo && (
+              <div className="sample-banner" style={{ marginBottom: 16 }}>
+                <span><Sparkles size={14} strokeWidth={1.8} />You are viewing a <strong>sample report</strong> with example data.</span>
+                <div className="sample-banner-actions">
+                  {latestRealReport && <button type="button" className="ghost-btn-sm" onClick={() => applyReport(latestRealReport, false)}>Back to latest real report</button>}
+                  <button type="button" className="btn-primary-sm" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth" }), 80); }}>Run a real scan</button>
+                </div>
+              </div>
+            )}
+            {scan && activeScan && <div style={{ marginBottom: 16 }}><ScanProgressPanel scan={scan} /></div>}
+            <div className="report-doc panel">
+              <div className="report-cover">
+                <div className="report-cover-left">
+                  <p className="eyebrow">Audit report</p>
+                  <h1 className="report-title">Code health and AI code report</h1>
+                  <p className="report-repo">{report.scan.repository || "Repository"}</p>
+                  <div className="report-meta">
+                    <span><span className="meta-key">Scan ID</span> {report.scan.scan_id}</span>
+                    <span><span className="meta-key">Commit</span> {report.scan.commit_sha || "n/a"}</span>
+                    <span><span className="meta-key">Scanned</span> {new Date(report.scan.scanned_at).toLocaleString()}</span>
+                    <span><span className="meta-key">Duration</span> {report.scan.duration_seconds}s</span>
+                  </div>
+                </div>
+                <div className="report-cover-right">
+                  <div className={`gate-summary big ${gateFail === 0 ? "pass" : "fail"}`}>{gateFail === 0 ? <CheckCircle2 size={15} strokeWidth={1.8} /> : <AlertTriangle size={15} strokeWidth={1.8} />}{gateFail === 0 ? "Quality gate passed" : "Quality gate failed"}</div>
+                  <button className="export-btn" onClick={exportReport}><Download size={14} strokeWidth={1.7} />Export JSON</button>
+                </div>
+              </div>
+
+              <div className="report-section">
+                <div className="section-kicker">Executive summary</div>
+                <p className="summary-text" style={{ fontSize: 16, maxWidth: 980 }}>{report.summary.executive_summary}</p>
+                <div className="report-kpis">
+                  {kpis.map((k) => (
+                    <div className="report-kpi" key={k.label}>
+                      <ScoreRing value={typeof k.value === "number" ? Math.round(k.value) : 0} max={k.ringMax || 100} tone={k.tone} size={72} />
+                      <div className="report-kpi-copy">
+                        <div className="report-kpi-label label-with-icon"><k.icon size={12} strokeWidth={1.8} />{k.label}</div>
+                        <div className="report-kpi-val">{k.value}<span>{k.suffix}</span></div>
+                        <div className="kpi-delta">{k.note}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="report-section two-col">
+                <div>
+                  <div className="section-kicker">Key risks</div>
+                  <ul className="list">{report.summary.key_risks.map((r) => <li key={r}>{r}</li>)}</ul>
+                </div>
+                <div>
+                  <div className="section-kicker">Fix first</div>
+                  <ul className="list">{report.summary.fix_first.map((r) => <li key={r}>{r}</li>)}</ul>
+                </div>
+              </div>
+
+              <div className="report-section">
+                <div className="section-kicker">Ratings and quality gate</div>
+                <div className="report-ratings">
+                  <div className="ratings">
+                    {report.ratings.map((r) => (
+                      <div className="rating-card" key={r.area}>
+                        <div className="rating-top"><span className="rating-area rating-area-icon">{(() => { const RIcon = ratingIcon(r.area); return <RIcon size={12} strokeWidth={1.8} />; })()}{r.area}</span><span className={`rating-grade grade-${r.grade}`}>{r.grade}</span></div>
+                        <div className="rating-val">{r.value}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="gate-list">
+                    {report.quality_gate.map((g) => (
+                      <div className="gate-item" key={g.name}>
+                        <div className={`gate-icon ${g.status}`}>{g.status === "pass" ? <CheckCircle2 size={16} strokeWidth={1.8} /> : <AlertTriangle size={16} strokeWidth={1.8} />}</div>
+                        <div><div className="gate-name">{g.name}</div><div className="gate-meta">Target: {g.target}</div></div>
+                        <div className="gate-val">{g.actual}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="report-section">
+                <div className="section-kicker">Dependency graph and blast radius</div>
+                <div className="graph-wrap report-graph"><KnowledgeGraph nodes={nodes} edges={edges} selectedId={selectedNodeId} impacted={impacted} onSelect={setSelectedNodeId} /></div>
+                <div className="graph-legend" style={{ marginTop: 14 }}>
+                  <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.low }} />Low</span>
+                  <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.medium }} />Medium</span>
+                  <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.high }} />High</span>
+                  <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.critical }} />Critical</span>
+                  <span className="legend"><span className="legend-dot" style={{ background: "#d97757" }} />Blast radius</span>
+                </div>
+              </div>
+
+              <div className="report-section two-col">
+                <div>
+                  <div className="section-kicker">Category scores</div>
+                  <div style={{ height: 280, minWidth: 0 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={categoryData} layout="vertical" margin={{ left: 8, right: 16, top: 8, bottom: 0 }}>
+                        <CartesianGrid stroke="rgba(29,29,27,0.06)" horizontal={false} />
+                        <XAxis type="number" domain={[0, 100]} stroke="#8a8882" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                        <YAxis type="category" dataKey="name" stroke="#5f5e5a" tickLine={false} axisLine={false} width={92} tick={{ fontSize: 12 }} />
+                        <Tooltip cursor={{ fill: "rgba(29,29,27,0.03)" }} contentStyle={{ background: "#ffffff", border: "1px solid #e6e3dd", borderRadius: 10, color: "#1d1d1b" }} />
+                        <Bar dataKey="score" radius={[0, 6, 6, 0]} barSize={16}>
+                          {categoryData.map((c) => <Cell key={c.name} fill={c.score >= 80 ? "#5a9a74" : c.score >= 65 ? "#7a8fa8" : "#d97757"} />)}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+                <div>
+                  <div className="section-kicker">Hotspot map</div>
+                  <div style={{ height: 280, minWidth: 0 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ScatterChart margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
+                        <CartesianGrid stroke="rgba(29,29,27,0.06)" />
+                        <XAxis type="number" dataKey="churn" name="Churn" stroke="#8a8882" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                        <YAxis type="number" dataKey="complexity" name="Complexity" stroke="#8a8882" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={36} />
+                        <ZAxis type="number" dataKey="z" range={[60, 220]} />
+                        <Tooltip cursor={{ strokeDasharray: "3 3" }} content={({ payload }) => {
+                          const p = payload?.[0]?.payload as (typeof hotspotScatter)[number] | undefined;
+                          if (!p) return null;
+                          return <div className="chart-tip"><div className="chart-tip-title">{p.file_path}</div><div>Churn: {p.churn} · Complexity: {p.complexity} · Health: {p.health}</div></div>;
+                        }} />
+                        <Scatter data={hotspotScatter}>{hotspotScatter.map((h) => <Cell key={h.file_path} fill={h.health < 60 ? "#c45d4c" : h.health < 75 ? "#d2a24a" : "#6b86b8"} />)}</Scatter>
+                      </ScatterChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              <div className="report-section">
+                <div className="section-kicker">Hotspot files</div>
+                <div className="table-wrap">
+                  <table className="hotspot-table">
+                    <thead><tr><th>File</th><th>Churn</th><th>Complexity</th><th>Health</th><th>Owner</th></tr></thead>
+                    <tbody>
+                      {report.hotspots.map((h) => (
+                        <tr key={h.file_path}><td className="file-cell">{h.file_path}</td><td className="num">{h.churn}</td><td className="num">{h.complexity}</td><td><span className={`health-pill ${healthClass(h.health)}`}>{h.health}</span></td><td className="num">{h.owner}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="report-section">
+                <div className="section-kicker">Findings ({report.findings.length})</div>
+                <FindingsExplorer key={`report-${report.scan.scan_id}`} findings={report.findings} />
+              </div>
+
+              <div className="report-footer">
+                <div>
+                  <span className="label">Methodology</span>
+                  <p className="muted">Tools: {(report.methodology.tools || []).join(", ")}. Agents: {(report.methodology.agents || []).join(", ")}.</p>
+                  {(report.methodology.coverage || []).length > 0 && <p className="muted">Coverage notes: {(report.methodology.coverage || []).join(" ")}</p>}
+                </div>
+                <div><span className="label">Limitations</span><p className="muted">{(report.methodology.limitations || []).join(" ")}</p></div>
+              </div>
+            </div>
           </div>
-        </section>
-      </main>
+        )}
+
+        <footer className="site-footer">
+          <div className="footer-brand"><img src="/vetra-logo.png" alt="" aria-hidden="true" /><span>Vetra</span></div>
+          <p className="footer-note">Code audit reports for security, reliability, architecture, and AI-generated code risk. {isDemo ? "Currently displaying sample data." : `Showing real audit ${report.scan.scan_id}.`}</p>
+        </footer>
+      </div>
     </div>
   );
 }

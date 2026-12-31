@@ -15,15 +15,31 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: str = "development"
 
-    # LLM settings. The provider can use OpenAI-compatible APIs or local Ollama.
-    llm_provider: str = "openai_compatible"
-    llm_model: str = "gpt-4o-mini"
+    # LLM settings. Default to local Ollama for private on-device inference.
+    llm_provider: str = "ollama"
+    llm_model: str = "qwen2.5-coder:3b"
     llm_api_key: str = ""
-    llm_base_url: str = ""
+    llm_base_url: str = "http://127.0.0.1:11434"
+    llm_timeout_seconds: float = 75.0
+    llm_max_tokens: int = 2600
+    llm_budget_seconds: float = 240.0
+    # Off by default: small local models (3B) produce false positives on open-ended discovery.
+    # Enable for larger models (7B+, GPT-4o) where grounded llm_only findings are reliable enough.
+    llm_discovery_enabled: bool = False
 
-    # Upload limits for v1.
+    # Upload and repository limits for v1.
     max_upload_mb: int = 50
-    max_files: int = 4000
+    max_uncompressed_mb: int = 250
+    max_zip_entries: int = 20000
+    max_files: int = 6000
+    max_source_file_kb: int = 1024
+    git_clone_timeout_seconds: int = 240
+    max_clone_mb: int = 500
+
+    # Agent budgets. These caps keep scan duration predictable.
+    llm_findings_per_specialist_cap: int = 4
+    specialist_finding_budget: int = 14
+    max_report_findings: int = 300
 
     # Local storage path for scan data.
     data_dir: str = "./data"

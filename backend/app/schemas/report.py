@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 Severity = Literal["critical", "high", "medium", "low", "info"]
 FindingSource = Literal["deterministic", "llm_confirmed", "llm_only"]
 Category = Literal["security", "reliability", "maintainability", "architecture", "ai_slop", "hygiene"]
+NodeKind = Literal["service", "module", "file", "database", "api"]
 
 
 class Evidence(BaseModel):
@@ -37,6 +38,7 @@ class Finding(BaseModel):
     impact: str
     remediation: str
     evidence: list[Evidence] = Field(default_factory=list)
+    blast_radius: int = Field(default=0, ge=0)
 
 
 class CategoryScore(BaseModel):
@@ -47,13 +49,50 @@ class CategoryScore(BaseModel):
     findings: int = Field(ge=0)
 
 
+class Rating(BaseModel):
+    """Letter rating for one area."""
+
+    area: str
+    grade: Literal["A", "B", "C", "D", "E"]
+    value: str
+
+
+class QualityGateCondition(BaseModel):
+    """One quality gate condition."""
+
+    name: str
+    status: Literal["pass", "fail"]
+    actual: str
+    target: str
+
+
 class Hotspot(BaseModel):
     """Hotspot data for one file."""
 
     file_path: str
     churn: int = Field(ge=0)
     complexity: float = Field(ge=0)
-    score: float = Field(ge=0)
+    health: int = Field(ge=0, le=100)
+    owner: str = "unowned"
+
+
+class GraphNode(BaseModel):
+    """One node in the knowledge graph."""
+
+    id: str
+    label: str
+    kind: NodeKind
+    risk: Literal["low", "medium", "high", "critical"]
+    x: float
+    y: float
+
+
+class GraphEdge(BaseModel):
+    """One directed edge in the knowledge graph."""
+
+    source: str
+    target: str
+    kind: Literal["imports", "calls", "reads", "writes"] = "calls"
 
 
 class ScanMeta(BaseModel):
@@ -65,6 +104,8 @@ class ScanMeta(BaseModel):
     commit_sha: str | None = None
     scanned_at: datetime
     duration_seconds: int = Field(ge=0)
+    files_scanned: int = Field(default=0, ge=0)
+    lines_scanned: int = Field(default=0, ge=0)
 
 
 class Scores(BaseModel):
@@ -72,6 +113,9 @@ class Scores(BaseModel):
 
     health: int = Field(ge=0, le=100)
     slop: int = Field(ge=0, le=100)
+    technical_debt_hours: float = Field(ge=0)
+    duplication_pct: float = Field(ge=0)
+    coverage_pct: float = Field(ge=0)
     categories: list[CategoryScore]
 
 
@@ -86,10 +130,13 @@ class ReportSummary(BaseModel):
 class Report(BaseModel):
     """Full report payload."""
 
-    report_schema_version: str = "1.0"
+    report_schema_version: str = "1.1"
     scan: ScanMeta
     scores: Scores
+    ratings: list[Rating]
+    quality_gate: list[QualityGateCondition]
     summary: ReportSummary
     findings: list[Finding]
     hotspots: list[Hotspot]
+    graph: dict[str, list[dict]]
     methodology: dict[str, list[str]]
