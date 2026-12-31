@@ -52,6 +52,30 @@ export interface Hotspot { file_path: string; churn: number; complexity: number;
 export interface Rating { area: string; grade: "A"|"B"|"C"|"D"|"E"; value: string; }
 export interface QualityGateCondition { name: string; status: "pass" | "fail"; actual: string; target: string; }
 
+export interface DealCostEstimate {
+  effort_hours_low: number; effort_hours_high: number;
+  cost_low_usd: number; cost_high_usd: number;
+  timeline_weeks_low: number; timeline_weeks_high: number;
+  rate_low_usd_per_hour: number; rate_high_usd_per_hour: number;
+  basis: string;
+}
+export interface DealRedFlag {
+  title: string; severity: "critical" | "high" | "medium" | "low" | "info"; category: string;
+  treatment: string; reference: string; why: string;
+}
+export interface DealPlanPhase { phase: string; focus: string; actions: string[]; }
+export interface DealReadiness {
+  verdict: "proceed" | "proceed_with_conditions" | "remediate_before_close" | "high_risk";
+  risk_level: "low" | "moderate" | "elevated" | "high";
+  risk_score: number; headline: string;
+  cost_estimate: DealCostEstimate;
+  red_flags: DealRedFlag[];
+  plan_100_days: DealPlanPhase[];
+  verified: string[]; not_verified: string[];
+  evidence: Record<string, number>;
+  disclaimer: string;
+}
+
 export interface Report {
   report_schema_version: string;
   scan: { scan_id: string; source_type: string; repository?: string | null; commit_sha?: string | null; scanned_at: string; duration_seconds: number; files_scanned: number; lines_scanned: number; };
@@ -59,6 +83,7 @@ export interface Report {
   ratings: Rating[];
   quality_gate: QualityGateCondition[];
   summary: { executive_summary: string; key_risks: string[]; fix_first: string[]; };
+  deal_readiness?: DealReadiness | null;
   findings: Finding[];
   hotspots: Hotspot[];
   graph: { nodes: GraphNode[]; edges: GraphEdge[] };

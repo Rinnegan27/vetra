@@ -7,8 +7,20 @@ Vetra is a read-only repository auditor for Python, JavaScript, and TypeScript.
 - Audits one repository per scan from GitHub, GitLab, or a ZIP upload.
 - Combines deterministic static analysis with an optional LlamaIndex multi-agent LLM review.
 - Detects security defects, exposed secrets, reliability bugs, maintainability debt, circular dependencies, duplication, and AI-generated code slop.
-- Reports a quality gate, A–E ratings, health and AI-risk scores, hotspots, evidence-backed findings with blast radius, and a file-level dependency graph (`report_schema_version: "1.1"`).
+- Reports a quality gate, A–E ratings, health and AI-risk scores, hotspots, evidence-backed findings with blast radius, and a file-level dependency graph (`report_schema_version: "1.2"`).
+- Adds a deal-readiness view for founders, investors, and acquirers: verdict, risk score, remediation cost range, red flags with deal treatment, a 100-day plan, and what the scan did not verify.
 - Grounds every LLM finding against a real file path and line number. Unverified LLM claims are discarded.
+
+## Services
+
+The landing page lists four services. Only Code Scan runs now.
+
+- **Code Scan** (available now): static analysis plus the local LLM review. Produces the live report.
+- **Executive Assessment** (by request): pre-deal report for readers without a technical team.
+- **M&A Merge Assessment** (by request): codebase interoperability and integration friction review.
+- **Plan of Action** (by request): priority, owner, effort, and re-scan plan.
+
+Each by-request engagement starts from a Code Scan.
 
 ## Safety model
 
@@ -91,7 +103,7 @@ Poll `GET /api/scans/{scan_id}` until `status` is `completed`. Then fetch `GET /
 
 Open the **Report** view after a scan completes.
 
-- Click **Export JSON** to download the raw schema `1.1` report.
+- Click **Export JSON** to download the raw schema `1.2` report.
 - Click **Export PDF** to open the browser print dialog. Select **Save as PDF** to save an A4 report that contains all findings.
 
 To open the latest completed report in print layout directly, visit `http://127.0.0.1:5173/?print=1`.

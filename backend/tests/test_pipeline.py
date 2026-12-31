@@ -259,10 +259,27 @@ class TestDeterministicAnalyzers:
             extra_limitations=[],
             llm_stats=None,
         )
-        assert rep.report_schema_version == "1.1"
+        assert rep.report_schema_version == "1.2"
         assert 0 <= rep.scores.health <= 100 and 0 <= rep.scores.slop <= 100
         assert len(rep.ratings) == 4
         assert len(rep.quality_gate) == 5
+        dr = rep.deal_readiness
+        assert dr is not None
+        assert dr.verdict in ("proceed", "proceed_with_conditions", "remediate_before_close", "high_risk")
+        assert dr.risk_level in ("low", "moderate", "elevated", "high")
+        assert 0 <= dr.risk_score <= 100
+        assert dr.cost_estimate.cost_low_usd <= dr.cost_estimate.cost_high_usd
+        assert dr.cost_estimate.effort_hours_low <= dr.cost_estimate.effort_hours_high
+        assert dr.cost_estimate.timeline_weeks_low <= dr.cost_estimate.timeline_weeks_high
+        assert dr.verified and dr.not_verified and dr.disclaimer
+        assert [p.phase for p in dr.plan_100_days] == ["Days 0–30", "Days 31–60", "Days 61–100"]
+        assert all(p.actions for p in dr.plan_100_days)
+        assert dr.evidence and sum(dr.evidence.values()) >= 0
+        # eval(x) is reported as a high/critical security finding, so the deal view must not call this low risk.
+        if any(f.rule_id == "SEC-EVAL-EXEC" and f.severity in ("critical", "high") for f in bundle.findings):
+            assert dr.risk_level in ("moderate", "elevated", "high")
+            assert dr.verdict != "proceed"
+            assert dr.red_flags, "High-severity findings must surface as red flags"
 
 
 class TestAgentGrounding:

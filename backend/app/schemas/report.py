@@ -127,15 +127,65 @@ class ReportSummary(BaseModel):
     fix_first: list[str]
 
 
+class CostEstimate(BaseModel):
+    """Planning estimate for remediation effort and cost."""
+
+    effort_hours_low: float = Field(ge=0)
+    effort_hours_high: float = Field(ge=0)
+    cost_low_usd: int = Field(ge=0)
+    cost_high_usd: int = Field(ge=0)
+    timeline_weeks_low: int = Field(ge=1)
+    timeline_weeks_high: int = Field(ge=1)
+    rate_low_usd_per_hour: int = Field(ge=0)
+    rate_high_usd_per_hour: int = Field(ge=0)
+    basis: str
+
+
+class RedFlag(BaseModel):
+    """Issue that can change price, terms, or the post-close plan."""
+
+    title: str
+    severity: Severity
+    category: Category
+    treatment: str
+    reference: str
+    why: str
+
+
+class PlanPhase(BaseModel):
+    """One phase of the first-100-days plan."""
+
+    phase: str
+    focus: str
+    actions: list[str]
+
+
+class DealReadiness(BaseModel):
+    """Deal-oriented view of the scan for founders, investors, and acquirers."""
+
+    verdict: Literal["proceed", "proceed_with_conditions", "remediate_before_close", "high_risk"]
+    risk_level: Literal["low", "moderate", "elevated", "high"]
+    risk_score: int = Field(ge=0, le=100)
+    headline: str
+    cost_estimate: CostEstimate
+    red_flags: list[RedFlag]
+    plan_100_days: list[PlanPhase]
+    verified: list[str]
+    not_verified: list[str]
+    evidence: dict[str, int]
+    disclaimer: str
+
+
 class Report(BaseModel):
     """Full report payload."""
 
-    report_schema_version: str = "1.1"
+    report_schema_version: str = "1.2"
     scan: ScanMeta
     scores: Scores
     ratings: list[Rating]
     quality_gate: list[QualityGateCondition]
     summary: ReportSummary
+    deal_readiness: DealReadiness | None = None
     findings: list[Finding]
     hotspots: list[Hotspot]
     graph: dict[str, list[dict]]

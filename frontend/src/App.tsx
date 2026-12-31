@@ -76,7 +76,7 @@ type View = "overview" | "dashboard" | "report";
 
 /** Sample report shown before the first scan completes. */
 const DEMO: Report = {
-  report_schema_version: "1.1",
+  report_schema_version: "1.2",
   scan: { scan_id: "demo", source_type: "github", repository: "github.com/acme/payments-api", commit_sha: "a3f91c2", scanned_at: new Date().toISOString(), duration_seconds: 42, files_scanned: 128, lines_scanned: 18420 },
   scores: {
     health: 74, slop: 31, technical_debt_hours: 18.5, duplication_pct: 4.2, coverage_pct: 62,
@@ -105,6 +105,43 @@ const DEMO: Report = {
     executive_summary: "Vetra scanned 128 files (18,420 LOC) and found 6 issues that affect security, reliability, and maintainability. The main risk is an exposed secret in configuration. Fix the secret and the swallowed exception first, then remove AI-slop patterns and break the module cycle.",
     key_risks: ["An exposed key can allow unauthorized access.", "Silent failures can hide broken scans.", "A hallucinated import can break runtime execution."],
     fix_first: ["Remove the hardcoded key and rotate the secret.", "Replace the empty exception handler with explicit error handling.", "Remove the hallucinated import and add an import check."],
+  },
+  deal_readiness: {
+    verdict: "high_risk",
+    risk_level: "high",
+    risk_score: 82,
+    headline: "High risk. Health is 74/100 with critical or severe findings; resolve the red flags and re-scan before moving to close.",
+    cost_estimate: {
+      effort_hours_low: 18.5, effort_hours_high: 37, cost_low_usd: 1800, cost_high_usd: 5900,
+      timeline_weeks_low: 1, timeline_weeks_high: 2, rate_low_usd_per_hour: 95, rate_high_usd_per_hour: 160,
+      basis: "Planning range: 18.5–37.0 engineering hours at $95–$160/hour blended senior engineering cost. The high end covers testing, review, and integration overhead. Not a vendor quote.",
+    },
+    red_flags: [
+      { title: "Hardcoded API key in source", severity: "critical", category: "security", treatment: "Pre-close condition", reference: "backend/app/core/config.py:18", why: "An attacker can read the key and call protected services. Move the key to a secret store. Rotate the exposed key." },
+      { title: "Exception is swallowed", severity: "high", category: "reliability", treatment: "Price adjustment or pre-close fix", reference: "backend/app/services/scan_service.py:72", why: "The scan can fail silently. The operator loses error context." },
+      { title: "Hallucinated import", severity: "high", category: "ai_slop", treatment: "Price adjustment", reference: "backend/app/agents/report_agent.py:3", why: "The application can fail at runtime." },
+    ],
+    plan_100_days: [
+      { phase: "Days 0–30", focus: "Stabilize security and reliability", actions: ["Move the hardcoded key to a secret store and rotate it (backend/app/core/config.py:18).", "Log errors and return typed failure results instead of swallowing exceptions (backend/app/services/scan_service.py:72)."] },
+      { phase: "Days 31–60", focus: "Reduce structural and maintainability risk", actions: ["Replace the hallucinated import and add an import check to CI (backend/app/agents/report_agent.py:3).", "Move shared types to a small common module to break the circular dependency.", "Split the complex analyzer function into smaller functions with one task each."] },
+      { phase: "Days 61–100", focus: "Raise coverage and prevent regressions", actions: ["Raise test coverage on the scan service to the 80% gate.", "Add the quality gate to CI so new critical or high findings cannot merge unnoticed.", "Re-run Vetra after remediation and compare health, AI code risk, and gate results with this baseline."] },
+    ],
+    verified: [
+      "Static AST and rule analysis of 128 source files (18,420 code lines).",
+      "6 reportable findings (1 critical, 2 high, 2 medium, 0 low) with file and line evidence.",
+      "Import usage compared with package manifests; test references counted across test files.",
+      "Git churn from up to 100 commits.",
+      "AI code risk signals from deterministic rules, with local LLM confirmation.",
+    ],
+    not_verified: [
+      "Runtime behavior, build output, and target test execution: target code and tests are never executed and dependencies are never installed.",
+      "Cloud infrastructure, CI/CD pipelines, secret managers, and production access.",
+      "Team interviews, key-person retention, engineering process, and delivery metrics.",
+      "License and IP provenance, SBOM, and third-party vulnerability scanning.",
+      "Customer data, contracts, and claims made in the data room.",
+    ],
+    evidence: { static_rules: 4, llm_confirmed: 2, llm_inferred: 0, high_confidence: 5 },
+    disclaimer: "Automated read-only code review, not legal, financial, or tax advice. Cost and timeline ranges are planning estimates based on observed code and the stated rate assumptions. Use this report with management interviews, a data-room review, and legal counsel.",
   },
   findings: [
     { id: "VETRA-SEC-001", category: "security", severity: "critical", confidence: 0.99, source: "deterministic", title: "Hardcoded API key in source", description: "A production API key is stored in a source file.", impact: "An attacker can read the key and call protected services.", remediation: "Move the key to a secret store. Rotate the exposed key.", evidence: [{ file_path: "backend/app/core/config.py", line_start: 18, line_end: 18, snippet: 'API_KEY = "sk-live-example"', rule_id: "SEC-SECRET-001" }], blast_radius: 12 },
@@ -150,6 +187,12 @@ const DEMO: Report = {
 
 const RISK_COLOR: Record<string, string> = { low: "#5a9a74", medium: "#d2a24a", high: "#d97757", critical: "#c45d4c" };
 const SEV_COLOR: Record<string, string> = { critical: "#c45d4c", high: "#d97757", medium: "#d2a24a", low: "#5a9a74", info: "#6b86b8" };
+const DEAL_VERDICT_LABEL: Record<string, string> = {
+  proceed: "Proceed",
+  proceed_with_conditions: "Proceed with conditions",
+  remediate_before_close: "Remediate before close",
+  high_risk: "High risk",
+};
 
 const CATEGORY_LABEL: Record<string, string> = {
   security: "Security",
@@ -787,9 +830,9 @@ export default function App() {
           <>
             <section className="hero hero-centered">
               <div className="hero-copy hero-copy-centered">
-                <p className="eyebrow">Code audit platform</p>
-                <h1>Know what to fix before it ships.</h1>
-                <p className="hero-lead">Vetra scans Python, JavaScript, and TypeScript codebases for security, reliability, architecture debt, and AI-generated code risks. Every finding includes evidence.</p>
+                <p className="eyebrow">Code due diligence platform</p>
+                <h1>Know the code before you ship or sign.</h1>
+                <p className="hero-lead">Vetra scans Python, JavaScript, and TypeScript codebases for security, reliability, architecture debt, and AI-generated code risk. Start with a Code Scan. Add deal-ready assessments when you buy, sell, or merge.</p>
                 <div className="hero-actions hero-actions-centered">
                   <button className="primary-btn" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}>Scan a repository <ArrowRight size={16} strokeWidth={1.8} /></button>
                   <button className="ghost-btn" onClick={openSampleReport}>See a sample report <ArrowRight size={14} strokeWidth={1.6} /></button>
@@ -837,6 +880,90 @@ export default function App() {
                 <h3>Clear quality gate</h3>
                 <p>A quality gate, risk ratings, and fix order help your team decide what to do first.</p>
               </div>
+            </section>
+
+            <section className="services" id="services" aria-label="Services">
+              <div className="services-head">
+                <div>
+                  <p className="eyebrow">Services</p>
+                  <h2>Four ways to see your code clearly.</h2>
+                </div>
+                <p className="services-lead">Start with the scan that runs today. Add the others when a deal, a board review, or a turnaround needs more than a findings list. Every engagement starts from the same evidence base: a read-only code scan.</p>
+              </div>
+              <div className="service-grid">
+                <article className="service-card service-live">
+                  <div className="service-top">
+                    <span className="service-num">01</span>
+                    <span className="service-badge live">Available now</span>
+                  </div>
+                  <div className="service-icon"><ScanLine size={20} strokeWidth={1.6} /></div>
+                  <h3>Code Scan</h3>
+                  <p className="service-audience">Static + dynamic AI engine · for product and engineering teams</p>
+                  <p className="service-desc">An evidence-backed baseline of code health, security, reliability, and AI-generated code risk.</p>
+                  <ul className="service-list">
+                    <li>Static AST and rule analysis for Python, JavaScript, and TypeScript.</li>
+                    <li>Local LLM review confirms or rejects findings and flags AI code patterns.</li>
+                    <li>Dependency graph, blast radius, quality gate, and PDF or JSON export.</li>
+                    <li>Read-only: target code is never executed and dependencies are never installed.</li>
+                  </ul>
+                  <button type="button" className="ghost-btn service-link" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}>Run a code scan <ArrowRight size={14} strokeWidth={1.6} /></button>
+                </article>
+
+                <article className="service-card">
+                  <div className="service-top">
+                    <span className="service-num">02</span>
+                    <span className="service-badge">Offer · by request</span>
+                  </div>
+                  <div className="service-icon"><FileText size={20} strokeWidth={1.6} /></div>
+                  <h3>Executive Assessment</h3>
+                  <p className="service-audience">Pre-deal diligence · for founders and investors without a technical team</p>
+                  <p className="service-desc">A plain-language review that tells a non-technical reader whether the technology supports the deal.</p>
+                  <ul className="service-list">
+                    <li>One-page verdict: proceed, proceed with conditions, or remediate before close.</li>
+                    <li>Business-language risks, ratings, and a remediation cost range.</li>
+                    <li>What the scan verified and what it could not verify.</li>
+                    <li>A 100-day plan your technical team can execute after close.</li>
+                  </ul>
+                  <button type="button" className="ghost-btn service-link" onClick={() => { setView("dashboard"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>See the assessment view <ArrowRight size={14} strokeWidth={1.6} /></button>
+                </article>
+
+                <article className="service-card">
+                  <div className="service-top">
+                    <span className="service-num">03</span>
+                    <span className="service-badge">Offer · by request</span>
+                  </div>
+                  <div className="service-icon"><Layers size={20} strokeWidth={1.6} /></div>
+                  <h3>M&amp;A Merge Assessment</h3>
+                  <p className="service-audience">Codebase interoperability · for acquirers combining two companies</p>
+                  <p className="service-desc">Measure how much friction the two codebases will create before you commit to an integration plan.</p>
+                  <ul className="service-list">
+                    <li>Stack, runtime, package, and framework compatibility matrix.</li>
+                    <li>Shared identity, API, schema, and duplicate-platform analysis.</li>
+                    <li>Integration friction score, effort range, and key-person exposure.</li>
+                    <li>Recommended path: interoperate, partially consolidate, or merge.</li>
+                  </ul>
+                  <button type="button" className="ghost-btn service-link" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}>Start with a code scan <ArrowRight size={14} strokeWidth={1.6} /></button>
+                </article>
+
+                <article className="service-card">
+                  <div className="service-top">
+                    <span className="service-num">04</span>
+                    <span className="service-badge">Offer · by request</span>
+                  </div>
+                  <div className="service-icon"><Wrench size={20} strokeWidth={1.6} /></div>
+                  <h3>Plan of Action</h3>
+                  <p className="service-audience">Prioritized roadmap · for teams that need a sequence, not a score</p>
+                  <p className="service-desc">Turn findings into a costed work plan with owners, order, and proof of progress.</p>
+                  <ul className="service-list">
+                    <li>Workstreams for days 0–30, 31–60, and 61–100.</li>
+                    <li>Owners, effort estimates, cost ranges, and definition of done.</li>
+                    <li>Quality-gate targets and re-scan checkpoints to prove progress.</li>
+                    <li>Deal treatments for each red flag: price adjustment, escrow, or pre-close condition.</li>
+                  </ul>
+                  <button type="button" className="ghost-btn service-link" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}>Start with a code scan <ArrowRight size={14} strokeWidth={1.6} /></button>
+                </article>
+              </div>
+              <p className="services-note">Code Scan runs now in this dashboard. Executive Assessment, M&amp;A Merge Assessment, and Plan of Action are scoped per engagement and start from a Code Scan. Every report includes a first deal-readiness view: verdict, remediation cost range, red flags with deal treatment, a 100-day plan, and what was not verified.</p>
             </section>
 
             <section className="connect-section" style={{ marginTop: 56 }}>
@@ -1149,6 +1276,87 @@ export default function App() {
                   <ul className="list">{report.summary.fix_first.map((r) => <li key={r}>{r}</li>)}</ul>
                 </div>
               </div>
+
+              {report.deal_readiness && (() => {
+                const dr = report.deal_readiness!;
+                const cost = dr.cost_estimate;
+                return (
+                  <div className="report-section deal-section">
+                    <div className="section-kicker">Deal readiness</div>
+                    <div className={`deal-verdict deal-${dr.risk_level}`}>
+                      <div className="deal-verdict-copy">
+                        <span className="deal-verdict-tag">{DEAL_VERDICT_LABEL[dr.verdict] || fmt(dr.verdict)}</span>
+                        <p className="deal-headline">{dr.headline}</p>
+                      </div>
+                      <div className="deal-risk">
+                        <span>Risk score</span>
+                        <strong>{dr.risk_score}<small>/100</small></strong>
+                        <em>{dr.risk_level} risk</em>
+                      </div>
+                    </div>
+                    <div className="deal-metrics">
+                      <div className="deal-metric">
+                        <span>Remediation estimate</span>
+                        <strong>${cost.cost_low_usd.toLocaleString()}–${cost.cost_high_usd.toLocaleString()}</strong>
+                        <small>{cost.effort_hours_low}–{cost.effort_hours_high} engineering hours at ${cost.rate_low_usd_per_hour}–${cost.rate_high_usd_per_hour}/hour</small>
+                      </div>
+                      <div className="deal-metric">
+                        <span>Time to remediate</span>
+                        <strong>{cost.timeline_weeks_low}–{cost.timeline_weeks_high} weeks</strong>
+                        <small>One dedicated engineer at 30 productive hours per week</small>
+                      </div>
+                      <div className="deal-metric">
+                        <span>Evidence mix</span>
+                        <strong>{dr.evidence.static_rules || 0} static · {dr.evidence.llm_confirmed || 0} AI-confirmed</strong>
+                        <small>{dr.evidence.llm_inferred || 0} AI-inferred · {dr.evidence.high_confidence || 0} findings at 85% confidence or higher</small>
+                      </div>
+                    </div>
+                    <p className="deal-basis">{cost.basis}</p>
+
+                    <div className="deal-grid">
+                      <div>
+                        <h4 className="deal-subhead">Red flags and deal treatment</h4>
+                        <div className="deal-flags">
+                          {dr.red_flags.length === 0 && <p className="deal-empty">No medium, high, or critical issues. No red flags for the deal team.</p>}
+                          {dr.red_flags.map((f) => (
+                            <div className="deal-flag" key={`${f.title}-${f.reference}`}>
+                              <div className="deal-flag-top">
+                                <span className={`sev sev-${f.severity}`}>{f.severity}</span>
+                                <strong>{f.title}</strong>
+                              </div>
+                              <div className="deal-flag-meta">{f.reference} · {fmt(f.category)} · <span className="deal-treatment">{f.treatment}</span></div>
+                              <p>{f.why}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <h4 className="deal-subhead">First 100 days</h4>
+                        <div className="deal-plan">
+                          {dr.plan_100_days.map((p) => (
+                            <div className="deal-phase" key={p.phase}>
+                              <div className="deal-phase-head"><span>{p.phase}</span><em>{p.focus}</em></div>
+                              <ul>{p.actions.map((a) => <li key={a}>{a}</li>)}</ul>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="deal-scope">
+                      <div>
+                        <h4 className="deal-subhead">Verified in this scan</h4>
+                        <ul className="list compact">{dr.verified.map((v) => <li key={v}>{v}</li>)}</ul>
+                      </div>
+                      <div>
+                        <h4 className="deal-subhead">Not verified</h4>
+                        <ul className="list compact muted-list">{dr.not_verified.map((v) => <li key={v}>{v}</li>)}</ul>
+                      </div>
+                    </div>
+                    <p className="deal-disclaimer">{dr.disclaimer}</p>
+                  </div>
+                );
+              })()}
 
               <div className="report-section">
                 <div className="section-kicker">Ratings and quality gate</div>
