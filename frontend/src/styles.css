@@ -1297,7 +1297,7 @@ button:disabled { opacity: 0.62; cursor: not-allowed; }
 /* ==========================================================================
    OpenCode-inspired theme
    Off-white canvas, near-black ink, one electric blue accent, square edges,
-   OpenMono display/UI type, Inter body copy, and card-led sections.
+   OpenMono throughout, and card-led sections.
    ========================================================================== */
 :root {
   --bg: #fbfbfb;
@@ -1317,13 +1317,14 @@ button:disabled { opacity: 0.62; cursor: not-allowed; }
   --bad: #c0392b;
   --radius: 2px;
   --font-display: "OpenMono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-family: var(--font-body);
+  --font-body: var(--font-display);
+  font-family: var(--font-display);
   color: var(--text);
   background: var(--bg);
 }
-body { background: var(--bg); color: var(--text); font-family: var(--font-body); }
+body { background: var(--bg); color: var(--text); font-family: var(--font-display); }
 .app { background: var(--bg); color: var(--text); }
+button, input, select, textarea { font-family: var(--font-display); }
 :focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Typography */
@@ -2029,3 +2030,10 @@ body { background: var(--bg); color: var(--text); font-family: var(--font-body);
   .proof-grid { grid-template-columns: minmax(0, 1fr); }
   .hero-copy-centered h1 { font-size: 35px; }
 }
+
+/* OpenMono everywhere: cards, workspace, report, charts, print, and PDF output. */
+*, *::before, *::after {
+  font-family: "OpenMono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+}
+.recharts-text, .recharts-default-tooltip, .recharts-tooltip-wrapper { font-family: "OpenMono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important; }
+.recharts-cartesian-axis-tick-value { font-size: 11px !important; }

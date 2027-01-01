@@ -1413,7 +1413,7 @@ export default function App() {
                         <BarChart data={categoryData} layout="vertical" margin={{ left: 8, right: 16, top: 8, bottom: 0 }}>
                           <CartesianGrid stroke="rgba(29,29,27,0.06)" horizontal={false} />
                           <XAxis type="number" domain={[0, 100]} stroke="#8a8882" tickLine={false} axisLine={false} />
-                          <YAxis type="category" dataKey="name" stroke="#5f5e5a" tickLine={false} axisLine={false} width={96} />
+                          <YAxis type="category" dataKey="name" stroke="#5f5e5a" tickLine={false} axisLine={false} width={132} />
                           <Tooltip cursor={{ fill: "rgba(255,255,255,0.03)" }} contentStyle={{ background: "#ffffff", border: "1px solid #e6e3dd", borderRadius: 10, color: "#1d1d1b" }} formatter={(v: number) => [`${v}/100`, "Score"]} />
                           <Bar dataKey="score" radius={[0, 7, 7, 0]} barSize={18}>
                             {categoryData.map((c) => <Cell key={c.name} fill={c.score >= 80 ? "#5a9a74" : c.score >= 65 ? "#7a8fa8" : "#d97757"} />)}
@@ -1683,7 +1683,7 @@ export default function App() {
                       <BarChart data={categoryData} layout="vertical" margin={{ left: 8, right: 16, top: 8, bottom: 0 }}>
                         <CartesianGrid stroke="rgba(29,29,27,0.06)" horizontal={false} />
                         <XAxis type="number" domain={[0, 100]} stroke="#8a8882" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
-                        <YAxis type="category" dataKey="name" stroke="#5f5e5a" tickLine={false} axisLine={false} width={92} tick={{ fontSize: 12 }} />
+                        <YAxis type="category" dataKey="name" stroke="#5f5e5a" tickLine={false} axisLine={false} width={132} tick={{ fontSize: 12 }} />
                         <Tooltip cursor={{ fill: "rgba(29,29,27,0.03)" }} contentStyle={{ background: "#ffffff", border: "1px solid #e6e3dd", borderRadius: 10, color: "#1d1d1b" }} />
                         <Bar dataKey="score" radius={[0, 6, 6, 0]} barSize={16}>
                           {categoryData.map((c) => <Cell key={c.name} fill={c.score >= 80 ? "#5a9a74" : c.score >= 65 ? "#7a8fa8" : "#d97757"} />)}
