@@ -1011,9 +1011,9 @@ export default function App() {
           <>
             <section className="hero hero-centered">
               <div className="hero-copy hero-copy-centered">
-                <p className="eyebrow"><span className="eyebrow-index">[01]</span> Code due diligence for the C-suite</p>
-                <h1><span>Built for the <span className="nowrap">C-suite.</span></span> <span className="hero-dim">Grounded in the code.</span></h1>
-                <p className="hero-lead">Vetra turns Python, JavaScript, and TypeScript codebases into decisions leaders can act on: a clear verdict, a costed remediation range, red flags with deal treatment, and a first 100-day plan. Every claim ties to a file and line.</p>
+                <p className="eyebrow">Code due diligence for the C-suite</p>
+                <h1><span>Built for the <span className="nowrap">C-suite.</span></span> <span className="hero-dim">Grounded in the <span className="accent">code.</span></span></h1>
+                <p className="hero-lead">Vetra turns Python, JavaScript, and TypeScript codebases into decisions leaders can act on: a <mark className="hl">clear verdict</mark>, a <mark className="hl">costed remediation range</mark>, red flags with deal treatment, and a <mark className="hl">first 100-day plan</mark>. Every claim ties to a file and line.</p>
                 <div className="hero-actions hero-actions-centered">
                   <button className="primary-btn" onClick={() => goTo("dashboard")}>{auth === "signed-in" ? "Open workspace" : "Sign in to workspace"} <ArrowRight size={16} strokeWidth={1.8} /></button>
                   <button className="ghost-btn" onClick={() => document.getElementById("platform")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Explore the platform <ArrowRight size={14} strokeWidth={1.6} /></button>
@@ -1048,15 +1048,15 @@ export default function App() {
 
             <section className="proof-grid" aria-label="Vetra at a glance">
               {[
-                { icon: ShieldCheck, index: "[A]", title: "Read-only by design", text: "0 target files executed or installed." },
-                { icon: FileCheck2, index: "[B]", title: "Every claim has evidence", text: "File, line, snippet, and confidence." },
-                { icon: Cpu, index: "[C]", title: "Local LLM review", text: "Confirms or rejects. Never invents findings." },
-                { icon: LayoutGrid, index: "[D]", title: "Four engagement paths", text: "One runs on demand. Three are by request." },
+                { icon: ShieldCheck, title: "Read-only by design", text: <>Never runs or installs target code. <mark className="hl">0 files executed.</mark></> },
+                { icon: FileCheck2, title: "Every claim has evidence", text: <><mark className="hl">File, line, and snippet</mark> for every finding.</> },
+                { icon: Cpu, title: "Local LLM review", text: <>Confirms or rejects. <mark className="hl">Never invents findings.</mark></> },
+                { icon: LayoutGrid, title: "Four engagement paths", text: <><mark className="hl">One runs on demand.</mark> Three are by request.</> },
               ].map((p) => {
                 const Icon = p.icon;
                 return (
                   <article className="proof-card" key={p.title}>
-                    <div className="proof-card-top"><span>{p.index}</span><Icon size={17} strokeWidth={1.7} /></div>
+                    <div className="proof-card-top"><span className="proof-icon"><Icon size={18} strokeWidth={1.7} /></span></div>
                     <h3>{p.title}</h3>
                     <p>{p.text}</p>
                   </article>
@@ -1066,23 +1066,23 @@ export default function App() {
 
             <section className="section-block" id="outcomes">
               <div className="section-head">
-                <p className="eyebrow"><span className="eyebrow-index">[02]</span> What leaders get</p>
-                <h2>Decision-ready answers, not a longer backlog.</h2>
+                <p className="eyebrow">What leaders get</p>
+                <h2>Decision-ready answers, <span className="accent">not a longer backlog.</span></h2>
                 <p>Most code tools stop at a list of issues. Vetra packages every scan the way a board, investment committee, or deal team reviews risk.</p>
               </div>
               <div className="outcome-grid">
                 {[
-                  { icon: Gauge, title: "Plain-language verdict", text: "Proceed, proceed with conditions, remediate before close, or high risk. One headline a CEO can repeat, backed by a 0–100 risk score and the basis behind it.", featured: true },
-                  { icon: CircleDollarSign, title: "Costed remediation", text: "Engineering hours, a dollar range, and a timeline, with the rate basis stated. Shown as a planning range, not a vendor quote." },
-                  { icon: ShieldAlert, title: "Red flags with deal treatment", text: "Each material issue carries a treatment: pre-close condition, price adjustment, escrow or holdback, reps and warranties, or the 100-day plan." },
-                  { icon: ListChecks, title: "First 100 days", text: "A phased plan for days 0–30, 31–60, and 61–100, with specific file-level actions an engineering team can start on day one." },
-                  { icon: FileCheck2, title: "Verified vs not verified", text: "An explicit scope of what the scan covered and what it did not, plus the evidence mix of static findings and AI-confirmed findings." },
-                  { icon: Network, title: "Evidence and blast radius", text: "Every finding ties to a file, line, snippet, confidence level, and the dependent modules a change can affect." },
-                ].map((o, i) => {
+                  { icon: Gauge, title: "Plain-language verdict", text: <>Proceed, proceed with conditions, remediate before close, or high risk. <mark className="hl">One headline</mark> a CEO can repeat, backed by a 0–100 risk score and the basis behind it.</>, featured: true },
+                  { icon: CircleDollarSign, title: "Costed remediation", text: <>Engineering hours, a <mark className="hl">dollar range, and a timeline</mark>, with the rate basis stated. Shown as a planning range, not a vendor quote.</> },
+                  { icon: ShieldAlert, title: "Red flags with deal treatment", text: <>Each material issue carries a treatment: <mark className="hl">pre-close condition, price adjustment, escrow or holdback</mark>, reps and warranties, or the 100-day plan.</> },
+                  { icon: ListChecks, title: "First 100 days", text: <>A phased plan for <mark className="hl">days 0–30, 31–60, and 61–100</mark>, with specific file-level actions an engineering team can start on day one.</> },
+                  { icon: FileCheck2, title: "Verified vs not verified", text: <>An explicit scope of <mark className="hl">what the scan covered and what it did not</mark>, plus the evidence mix of static findings and AI-confirmed findings.</> },
+                  { icon: Network, title: "Evidence and blast radius", text: <>Every finding ties to a <mark className="hl">file, line, snippet, confidence level</mark>, and the dependent modules a change can affect.</> },
+                ].map((o) => {
                   const Icon = o.icon;
                   return (
                     <article className={`outcome-card ${o.featured ? "featured" : ""}`} key={o.title}>
-                      <div className="outcome-card-top"><span>{String(i + 1).padStart(2, "0")}</span><span className="outcome-icon"><Icon size={18} strokeWidth={1.7} /></span></div>
+                      <div className="outcome-card-top"><span className="outcome-icon"><Icon size={18} strokeWidth={1.7} /></span></div>
                       <h3>{o.title}</h3>
                       <p>{o.text}</p>
                     </article>
@@ -1093,8 +1093,8 @@ export default function App() {
 
             <section className="section-block platform-section" id="platform">
               <div className="platform-copy">
-                <p className="eyebrow"><span className="eyebrow-index">[03]</span> What the engine examines</p>
-                <h2>Six lenses on one codebase.</h2>
+                <p className="eyebrow">What the engine examines</p>
+                <h2>Six lenses on <span className="accent">one codebase.</span></h2>
                 <p>Deterministic rules do the measuring. A local LLM reviews, confirms or rejects, and never adds an ungrounded finding to the score. The result is fast, private, and repeatable.</p>
                 <div className="readonly-note">
                   <ShieldCheck size={20} strokeWidth={1.7} />
@@ -1106,19 +1106,18 @@ export default function App() {
               </div>
               <div className="lens-grid">
                 {[
-                  { icon: ShieldAlert, title: "Security & secrets", text: "Hardcoded credentials, disabled TLS checks, injection paths, unsafe deserialization, and weak authentication patterns." },
-                  { icon: Activity, title: "Reliability", text: "Swallowed exceptions, unguarded I/O, fragile async work, empty error paths, and runtime traps." },
-                  { icon: Network, title: "Architecture & dependencies", text: "Module cycles, coupling, blast radius, and a file-level dependency graph leadership can actually read." },
-                  { icon: Sparkles, title: "AI-generated code risk", text: "Hallucinated imports, fake tests, duplicate blocks, placeholder logic, and patterns that pass review but fail in production." },
-                  { icon: Wrench, title: "Maintainability & test signals", text: "Oversized functions, complexity, dead code, duplication, and a static test-reference coverage estimate." },
-                  { icon: Flame, title: "Change hotspots", text: "Git churn joined with complexity to show where the next incident or rewrite cost is most likely to appear." },
-                ].map((l, i) => {
+                  { icon: ShieldAlert, title: "Security & secrets", text: <><mark className="hl">Hardcoded credentials</mark>, disabled TLS checks, injection paths, unsafe deserialization, and weak authentication patterns.</> },
+                  { icon: Activity, title: "Reliability", text: <><mark className="hl">Swallowed exceptions</mark>, unguarded I/O, fragile async work, empty error paths, and runtime traps.</> },
+                  { icon: Network, title: "Architecture & dependencies", text: <><mark className="hl">Module cycles, coupling, blast radius</mark>, and a file-level dependency graph leadership can actually read.</> },
+                  { icon: Sparkles, title: "AI-generated code risk", text: <><mark className="hl">Hallucinated imports, fake tests</mark>, duplicate blocks, placeholder logic, and patterns that pass review but fail in production.</> },
+                  { icon: Wrench, title: "Maintainability & test signals", text: <>Oversized functions, complexity, dead code, duplication, and a <mark className="hl">static test-reference coverage estimate.</mark></> },
+                  { icon: Flame, title: "Change hotspots", text: <><mark className="hl">Git churn joined with complexity</mark> to show where the next incident or rewrite cost is most likely to appear.</> },
+                ].map((l) => {
                   const Icon = l.icon;
                   return (
                     <article className="lens-card" key={l.title}>
                       <div className="lens-top">
                         <span className="lens-icon"><Icon size={17} strokeWidth={1.7} /></span>
-                        <span className="lens-index">{String(i + 1).padStart(2, "0")}</span>
                         <h3>{l.title}</h3>
                       </div>
                       <p>{l.text}</p>
@@ -1130,20 +1129,20 @@ export default function App() {
 
             <section className="section-block" id="how-it-works">
               <div className="section-head">
-                <p className="eyebrow"><span className="eyebrow-index">[04]</span> How it works</p>
-                <h2>From repository to board-ready answer in four steps.</h2>
+                <p className="eyebrow">How it works</p>
+                <h2>From repository to <span className="accent">board-ready answer</span> in four steps.</h2>
               </div>
               <div className="steps-grid">
                 {[
-                  { icon: Link2, title: "Connect", text: "Point Vetra at a GitHub or GitLab repository, or upload a ZIP up to 50 MB. Private repositories use a token that is never written to disk." },
-                  { icon: Cpu, title: "Analyze", text: "Static analyzers measure the codebase, then a local Ollama model confirms or rejects findings. Unverified AI claims are discarded, and the scan stays read-only." },
-                  { icon: FileText, title: "Decide", text: "Read the verdict, risk score, cost range, red flags with deal treatment, and verified scope in the workspace or as a PDF or JSON report." },
-                  { icon: Wrench, title: "Act", text: "Work the 100-day plan, clear the quality gate, and re-scan against the same baseline to prove the risk actually went down." },
-                ].map((s, i) => {
+                  { icon: Link2, title: "Connect", text: <>Point Vetra at a GitHub or GitLab repository, or upload a ZIP up to <mark className="hl">50 MB</mark>. Private repositories use a token that is never written to disk.</> },
+                  { icon: Cpu, title: "Analyze", text: <>Static analyzers measure the codebase, then a local Ollama model confirms or rejects findings. Unverified AI claims are discarded, and <mark className="hl">the scan stays read-only.</mark></> },
+                  { icon: FileText, title: "Decide", text: <>Read the verdict, risk score, cost range, red flags with deal treatment, and verified scope in the workspace or as a <mark className="hl">PDF or JSON report.</mark></> },
+                  { icon: Wrench, title: "Act", text: <>Work the 100-day plan, clear the quality gate, and <mark className="hl">re-scan against the same baseline</mark> to prove the risk actually went down.</> },
+                ].map((s) => {
                   const Icon = s.icon;
                   return (
                     <article className="step" key={s.title}>
-                      <div className="step-top"><span className="step-index">STEP {String(i + 1).padStart(2, "0")}</span><span className="step-icon"><Icon size={18} strokeWidth={1.7} /></span></div>
+                      <div className="step-top"><span className="step-icon"><Icon size={18} strokeWidth={1.7} /></span></div>
                       <h3>{s.title}</h3>
                       <p>{s.text}</p>
                     </article>
@@ -1155,8 +1154,8 @@ export default function App() {
             <section className="services" id="services" aria-label="Engagements">
               <div className="services-head">
                 <div>
-                  <p className="eyebrow"><span className="eyebrow-index">[05]</span> Engagements</p>
-                  <h2>Four ways to put Vetra to work.</h2>
+                  <p className="eyebrow">Engagements</p>
+                  <h2>Four ways to put Vetra to <span className="accent">work.</span></h2>
                 </div>
                 <p className="services-lead">Every engagement shares the same evidence base. Only Code Scan runs on demand in this workspace today. The other three are scoped per engagement.</p>
               </div>
@@ -1164,7 +1163,7 @@ export default function App() {
                 <article className="service-card service-live">
                   <div className="service-visual">
                     <div className="service-visual-top">
-                      <span className="service-num">[01]</span>
+                      <span className="service-tag">Scan</span>
                       <span className="service-badge live">Available now</span>
                     </div>
                     <div className="service-term" aria-hidden="true">
@@ -1175,7 +1174,7 @@ export default function App() {
                     <div className="service-visual-foot"><ScanLine size={15} strokeWidth={1.7} /><span>code_scan</span><em>run on demand</em></div>
                   </div>
                   <div className="service-body">
-                    <h3>Code Scan</h3>
+                    <h3><span className="accent">Code Scan</span></h3>
                     <p className="service-audience">Recurring code assurance · for product and engineering teams</p>
                     <p className="service-desc">A repeatable, evidence-backed baseline of code health, security, reliability, and AI-generated code risk.</p>
                     <ul className="service-list">
@@ -1191,7 +1190,7 @@ export default function App() {
                 <article className="service-card">
                   <div className="service-visual">
                     <div className="service-visual-top">
-                      <span className="service-num">[02]</span>
+                      <span className="service-tag">Assess</span>
                       <span className="service-badge">Offer · by request</span>
                     </div>
                     <div className="service-term" aria-hidden="true">
@@ -1218,7 +1217,7 @@ export default function App() {
                 <article className="service-card">
                   <div className="service-visual">
                     <div className="service-visual-top">
-                      <span className="service-num">[03]</span>
+                      <span className="service-tag">Merge</span>
                       <span className="service-badge">Offer · by request</span>
                     </div>
                     <div className="service-term" aria-hidden="true">
@@ -1245,7 +1244,7 @@ export default function App() {
                 <article className="service-card">
                   <div className="service-visual">
                     <div className="service-visual-top">
-                      <span className="service-num">[04]</span>
+                      <span className="service-tag">Plan</span>
                       <span className="service-badge">Offer · by request</span>
                     </div>
                     <div className="service-term" aria-hidden="true">
@@ -1274,8 +1273,8 @@ export default function App() {
 
             <section className="cta-band" aria-label="Workspace access">
               <div>
-                <p className="eyebrow"><span className="eyebrow-index">[06]</span> Private workspace</p>
-                <h2>Bring the code. Leave with a decision.</h2>
+                <p className="eyebrow">Private workspace</p>
+                <h2>Bring the code. Leave with a <span className="accent-light">decision.</span></h2>
                 <p>Sign in to run a read-only scan, open the latest report, or export a board-ready PDF. Workspace and reports are available only to signed-in users.</p>
               </div>
               <div className="cta-band-actions">

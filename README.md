@@ -59,7 +59,7 @@ The interface uses the opencode.ai visual system:
 - Off-white canvas, near-black text, one blue accent, and square corners.
 - OpenMono for all text: headings, body copy, controls, labels, data, reports, and PDF exports.
 - Self-hosted font in `frontend/public/fonts/`. OpenMono uses the SIL Open Font License 1.1. See `OpenMono-OFL.txt` in that folder.
-- Landing sections use numbered cards. Each of the four services has its own card with an honest availability badge.
+- Landing sections use icon-led cards. Blue highlights mark key phrases, and each of the four services has its own card with an honest availability badge.
 
 ## Prerequisites
 
