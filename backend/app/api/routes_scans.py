@@ -7,17 +7,18 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from pydantic import ValidationError
 
 from app.agents.llm_client import get_ollama_status
+from app.core.auth import require_user
 from app.core.config import settings
 from app.ingestion.source import IngestionError
 from app.schemas.scan import ScanCreateRequest, ScanEvent, ScanRecord
 from app.services.scan_service import scan_service
 from app.storage.db import scan_store
 
-router = APIRouter(prefix="/api/scans", tags=["scans"])
+router = APIRouter(prefix="/api/scans", tags=["scans"], dependencies=[Depends(require_user)])
 
 
 @router.get("", response_model=list[ScanRecord])

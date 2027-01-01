@@ -333,6 +333,89 @@ class TestAgentGrounding:
         assert bad_path is None
 
 
+def _login(client: TestClient, email: str = "analyst@example.com") -> None:
+    """Sign a test client in with the test password."""
+    from app.core.config import settings
+
+    resp = client.post(
+        "/api/auth/login",
+        json={"email": email, "password": settings.access_password},
+    )
+    assert resp.status_code == 200, resp.text
+
+
+class TestAuth:
+    def test_scans_require_login(self) -> None:
+        from app.main import app
+
+        client = TestClient(app)
+        for path in ("/api/scans", "/api/scans/llm/status", "/api/scans/does-not-exist"):
+            assert client.get(path).status_code == 401, path
+        resp = client.post(
+            "/api/scans",
+            data={"source_type": "zip", "llm_enabled": "false"},
+            files={"file": ("x.zip", make_zip({"a.py": "x = 1\n"}), "application/zip")},
+        )
+        assert resp.status_code == 401
+        assert client.get("/api/auth/me").status_code == 401
+
+    def test_login_me_logout(self) -> None:
+        from app.main import app
+
+        client = TestClient(app)
+        bad_pw = client.post(
+            "/api/auth/login",
+            json={"email": "analyst@example.com", "password": "wrong-password"},
+        )
+        assert bad_pw.status_code == 401
+        bad_email = client.post(
+            "/api/auth/login",
+            json={"email": "not-an-email", "password": "vetra-test-pass"},
+        )
+        assert bad_email.status_code == 401
+
+        config = client.get("/api/auth/config")
+        assert config.status_code == 200 and config.json()["demo_hint"] is False
+
+        _login(client, "  Analyst@Example.com ")
+        me = client.get("/api/auth/me")
+        assert me.status_code == 200
+        assert me.json()["email"] == "analyst@example.com"
+        assert client.get("/api/scans").status_code == 200
+        assert client.get("/api/scans/llm/status").status_code == 200
+
+        out = client.post("/api/auth/logout")
+        assert out.status_code == 200
+        assert client.get("/api/auth/me").status_code == 401
+        assert client.get("/api/scans").status_code == 401
+
+    def test_tampered_session_cookie_is_rejected(self) -> None:
+        from app.main import app
+
+        client = TestClient(app)
+        _login(client)
+        cookie = client.cookies.get("vetra_session")
+        assert cookie
+        client.cookies.set("vetra_session", cookie[:-2] + ("00" if not cookie.endswith("00") else "11"))
+        assert client.get("/api/auth/me").status_code == 401
+        client.cookies.set("vetra_session", "forged.signature")
+        assert client.get("/api/scans").status_code == 401
+
+    def test_configured_email_is_enforced(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.core.config import settings
+        from app.main import app
+
+        monkeypatch.setattr(settings, "access_email", "cto@example.com")
+        client = TestClient(app)
+        wrong = client.post(
+            "/api/auth/login",
+            json={"email": "analyst@example.com", "password": "vetra-test-pass"},
+        )
+        assert wrong.status_code == 401
+        _login(client, "cto@example.com")
+        assert client.get("/api/auth/me").json()["email"] == "cto@example.com"
+
+
 class TestApiEndToEnd:
     def test_zip_scan_via_api_deterministic(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         from app.services.scan_service import scan_service
@@ -346,6 +429,7 @@ class TestApiEndToEnd:
             d.mkdir(parents=True, exist_ok=True)
 
         client = TestClient(app)
+        _login(client)
         zip_bytes = make_zip(
             {
                 "proj/requirements.txt": "fastapi\n",
@@ -397,6 +481,7 @@ class TestApiEndToEnd:
 
         monkeypatch.setattr(settings, "max_upload_mb", 1)
         client = TestClient(app)
+        _login(client)
         # Compressible content compresses under 1MB, so use random bytes to exceed 1MB.
         import os
         big_payload = os.urandom(2 * 1024 * 1024)
@@ -428,6 +513,7 @@ class TestApiEndToEnd:
             d.mkdir(parents=True, exist_ok=True)
 
         client = TestClient(app)
+        _login(client)
         code = (
             "import sqlite3\n"
             "def get_user(conn, user_id):\n"

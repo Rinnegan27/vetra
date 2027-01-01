@@ -4,6 +4,7 @@ Vetra is a read-only repository auditor for Python, JavaScript, and TypeScript.
 
 ## What Vetra does
 
+- Presents a public landing page for the C-suite and keeps the workspace and reports behind a login.
 - Audits one repository per scan from GitHub, GitLab, or a ZIP upload.
 - Combines deterministic static analysis with an optional LlamaIndex multi-agent LLM review.
 - Detects security defects, exposed secrets, reliability bugs, maintainability debt, circular dependencies, duplication, and AI-generated code slop.
@@ -22,6 +23,25 @@ The landing page lists four services. Only Code Scan runs now.
 
 Each by-request engagement starts from a Code Scan.
 
+## Workspace login
+
+The landing page is public. The Workspace and Report views, print layout, and all `/api/scans` endpoints require a signed-in session.
+
+- `POST /api/auth/login` with `{"email": "...", "password": "..."}` sets an HttpOnly, HMAC-signed session cookie for 7 days.
+- `GET /api/auth/me` returns the signed-in email. `POST /api/auth/logout` clears the cookie.
+- `GET /api/auth/config` tells the login page whether the default local demo password is active.
+- `GET /api/health` and `GET /api/auth/config` are the only public API routes.
+
+Default local login: any valid work email and password `vetra-demo`. Change these values in `backend/.env` before any shared or public deployment:
+
+```bash
+VETRA_ACCESS_EMAIL=you@company.com   # optional: leave empty to accept any work email
+VETRA_ACCESS_PASSWORD=change-me
+VETRA_AUTH_SECRET=replace-with-a-long-random-string
+```
+
+The session cookie is not marked `Secure` in development. Set `VETRA_ENVIRONMENT=production` behind HTTPS to enable it.
+
 ## Safety model
 
 Vetra never executes target code and never installs target dependencies. Git clones use HTTPS only, block private IP targets, disable hooks, and pass tokens through environment variables rather than command-line arguments. Coverage is a static estimate of modules referenced by tests.
@@ -31,6 +51,15 @@ Vetra never executes target code and never installs target dependencies. Git clo
 - `backend/` — FastAPI API, ingestion, deterministic analyzers, LlamaIndex workflow, scoring, SQLite storage.
 - `frontend/` — React, Vite, and TypeScript dashboard.
 - `docs/` — Requirements, implementation plan, and STE style rules.
+
+## Frontend design
+
+The interface uses the opencode.ai visual system:
+
+- Off-white canvas, near-black text, one blue accent, and square corners.
+- OpenMono for headings, controls, labels, and data. Inter for body copy.
+- Self-hosted fonts in `frontend/public/fonts/`. Both families use the SIL Open Font License 1.1. See `OpenMono-OFL.txt` and `Inter-OFL.txt` in that folder.
+- Landing sections use numbered cards. Each of the four services has its own card with an honest availability badge.
 
 ## Prerequisites
 
@@ -63,7 +92,7 @@ cp ../.env.example .env
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The API listens on `http://127.0.0.1:8000`. Check health at `http://127.0.0.1:8000/api/health`. Check Ollama status at `http://127.0.0.1:8000/api/scans/llm/status`.
+The API listens on `http://127.0.0.1:8000`. Check health at `http://127.0.0.1:8000/api/health`. Check Ollama status at `http://127.0.0.1:8000/api/scans/llm/status` after sign-in.
 
 ## Frontend quick start
 
@@ -75,7 +104,7 @@ npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. Vite proxies `/api` requests to `http://localhost:8000`.
+Open `http://127.0.0.1:5173`. Vite proxies `/api` requests to `http://localhost:8000`. Select **Sign in** to open the workspace; the landing page stays public.
 
 To build the production bundle:
 
@@ -87,17 +116,22 @@ npm run build
 
 In the dashboard, paste a GitHub or GitLab HTTPS repository URL, or upload a ZIP archive. Use the LLM toggle to enable or disable the agent review.
 
-To start a scan with curl:
+To start a scan with curl, sign in first and reuse the session cookie:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/scans \
+COOKIE_JAR=$(mktemp)
+curl -s -c "$COOKIE_JAR" -X POST http://127.0.0.1:8000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"analyst@example.com","password":"vetra-demo"}'
+
+curl -s -b "$COOKIE_JAR" -X POST http://127.0.0.1:8000/api/scans \
   -F "source_type=github" \
   -F "repository_url=https://github.com/pallets/click" \
   -F "llm_enabled=true" \
   -F "llm_model=qwen2.5-coder:3b"
 ```
 
-Poll `GET /api/scans/{scan_id}` until `status` is `completed`. Then fetch `GET /api/scans/{scan_id}/report`.
+Poll `GET /api/scans/{scan_id}` with the cookie until `status` is `completed`. Then fetch `GET /api/scans/{scan_id}/report`.
 
 ## Export a report
 
@@ -117,7 +151,7 @@ cd backend
 .venv/bin/python -m pytest tests/ -W ignore
 ```
 
-The LLM end-to-end test runs automatically if local Ollama with `qwen2.5-coder:3b` is available. Otherwise, it skips.
+The LLM end-to-end test runs automatically if local Ollama with `qwen2.5-coder:3b` is available. Otherwise, it skips. Tests use a temporary data directory and test credentials, so they never write to the real scan database or report folder.
 
 ## V1 limits and known behavior
 

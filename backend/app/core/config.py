@@ -44,5 +44,16 @@ class Settings(BaseSettings):
     # Local storage path for scan data.
     data_dir: str = "./data"
 
+    # Workspace login. Change the password and signing secret before any shared deployment.
+    access_email: str = ""  # Leave empty to accept any valid work email.
+    access_password: str = "vetra-demo"
+    auth_secret: str = ""
+    session_max_age_seconds: int = 7 * 24 * 60 * 60
+
+    @property
+    def session_secret(self) -> str:
+        """Return the HMAC key used to sign session cookies."""
+        return self.auth_secret or f"vetra-session:{self.access_password}:{self.app_name}"
+
 
 settings = Settings()

@@ -41,6 +41,9 @@ export interface LlmStatus {
   budget_seconds: number;
 }
 
+export interface AuthUser { email: string; }
+export interface AuthConfig { demo_hint: boolean; }
+
 export interface Evidence { file_path: string; line_start: number; line_end: number; snippet: string; rule_id?: string | null; }
 export interface Finding {
   id: string; category: string; severity: "critical" | "high" | "medium" | "low" | "info"; confidence: number;
@@ -96,6 +99,35 @@ async function readError(response: Response, fallback: string): Promise<Error> {
   const data = await response.json().catch(() => ({}));
   const detail = typeof data.detail === "string" ? data.detail : fallback;
   return new Error(detail);
+}
+
+export async function getAuthConfig(): Promise<AuthConfig> {
+  const response = await fetch(`${API_BASE}/auth/config`);
+  if (!response.ok) throw await readError(response, "Could not load sign-in options.");
+  return response.json();
+}
+
+/** Return the signed-in user, or null when there is no valid session. */
+export async function getMe(): Promise<AuthUser | null> {
+  const response = await fetch(`${API_BASE}/auth/me`);
+  if (response.status === 401) return null;
+  if (!response.ok) throw await readError(response, "Could not check your session.");
+  return response.json();
+}
+
+export async function login(email: string, password: string): Promise<AuthUser> {
+  const response = await fetch(`${API_BASE}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!response.ok) throw await readError(response, "Sign in failed.");
+  return response.json();
+}
+
+export async function logout(): Promise<void> {
+  const response = await fetch(`${API_BASE}/auth/logout`, { method: "POST" });
+  if (!response.ok) throw await readError(response, "Sign out failed.");
 }
 
 export async function createScan(formData: FormData): Promise<ScanRecord> {

@@ -19,10 +19,13 @@ import {
   ArrowRight,
   BarChart3,
   Bug,
+  Building2,
   CheckCircle2,
+  CircleDollarSign,
   Clock3,
   Copy,
   Download,
+  FileCheck2,
   FileCode2,
   FileSearch,
   FileText,
@@ -43,8 +46,11 @@ import {
   LayoutDashboard,
   LayoutGrid,
   Link2,
+  ListChecks,
   Loader2,
   Lock,
+  LogIn,
+  LogOut,
   Network,
   PieChart,
   Radar,
@@ -53,16 +59,22 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  UserRound,
   Wrench,
   XCircle,
   Zap,
 } from "lucide-react";
 import {
   createScan,
+  getAuthConfig,
   getLlmStatus,
+  getMe,
   getReport,
   getScan,
   listScans,
+  login as loginRequest,
+  logout as logoutRequest,
+  type AuthUser,
   type Finding,
   type GraphEdge,
   type GraphNode,
@@ -185,8 +197,8 @@ const DEMO: Report = {
   methodology: { tools: ["ruff", "radon", "python-ast", "tree-sitter", "secrets-entropy", "token-clone"], agents: ["Security & AI Slop Specialist", "Reliability Specialist", "Architecture & Maintainability Specialist"], coverage: ["Python", "JS/TS", "Git metadata optional"], limitations: ["Sample report data."] },
 };
 
-const RISK_COLOR: Record<string, string> = { low: "#5a9a74", medium: "#d2a24a", high: "#d97757", critical: "#c45d4c" };
-const SEV_COLOR: Record<string, string> = { critical: "#c45d4c", high: "#d97757", medium: "#d2a24a", low: "#5a9a74", info: "#6b86b8" };
+const RISK_COLOR: Record<string, string> = { low: "#1f8a5b", medium: "#b7791f", high: "#d05a2c", critical: "#c0392b" };
+const SEV_COLOR: Record<string, string> = { critical: "#c0392b", high: "#d05a2c", medium: "#b7791f", low: "#1f8a5b", info: "#3b5cf6" };
 const DEAL_VERDICT_LABEL: Record<string, string> = {
   proceed: "Proceed",
   proceed_with_conditions: "Proceed with conditions",
@@ -511,8 +523,105 @@ function timeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
+/** Sign-in page shown before the workspace and reports. */
+function LoginView({ onAuthenticated, reason }: { onAuthenticated: (user: AuthUser) => void; reason?: string }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [demoHint, setDemoHint] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getAuthConfig().then((cfg) => { if (!cancelled) setDemoHint(cfg.demo_hint); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  async function handleLogin(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError("Enter a valid work email address.");
+      return;
+    }
+    if (!password) {
+      setError("Enter your workspace password.");
+      return;
+    }
+    try {
+      setBusy(true);
+      const user = await loginRequest(cleanEmail, password);
+      onAuthenticated(user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="login-page" aria-label="Sign in to the Vetra workspace">
+      <div className="login-copy">
+        <p className="eyebrow">Private workspace</p>
+        <h1>Built for the <span className="nowrap">C-suite.</span> <em>Grounded in the code.</em></h1>
+        <p className="login-lead">Sign in to run a read-only scan, open the workspace, and read the decision-ready report.</p>
+        <ul className="login-points">
+          <li>
+            <span className="login-point-icon"><Gauge size={17} strokeWidth={1.7} /></span>
+            <div><strong>A verdict, not a bug list</strong><p>Proceed, proceed with conditions, remediate before close, or high risk, with a 0–100 risk score that shows its basis.</p></div>
+          </li>
+          <li>
+            <span className="login-point-icon"><CircleDollarSign size={17} strokeWidth={1.7} /></span>
+            <div><strong>Costed in hours and dollars</strong><p>Every report turns findings into a remediation range, a timeline, and a first 100-day plan.</p></div>
+          </li>
+          <li>
+            <span className="login-point-icon"><ShieldAlert size={17} strokeWidth={1.7} /></span>
+            <div><strong>Red flags with deal treatment</strong><p>See what should be fixed before close, priced into the deal, held in escrow, or covered by representations.</p></div>
+          </li>
+          <li>
+            <span className="login-point-icon"><FileCheck2 size={17} strokeWidth={1.7} /></span>
+            <div><strong>Plain about what was not checked</strong><p>Evidence levels, confidence, and an explicit not-verified list keep the report honest in front of a board or an acquirer.</p></div>
+          </li>
+        </ul>
+      </div>
+
+      <div className="login-card panel">
+        <div className="login-card-head">
+          <span className="login-lock"><Lock size={19} strokeWidth={1.7} /></span>
+          <div>
+            <p className="label">Workspace access</p>
+            <h2>Sign in</h2>
+          </div>
+        </div>
+        {reason && <p className="login-reason">{reason}</p>}
+        <form onSubmit={handleLogin} noValidate>
+          <label className="field">
+            <span className="field-label"><UserRound size={12} strokeWidth={1.7} />Work email</span>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" autoComplete="username" autoFocus />
+          </label>
+          <label className="field">
+            <span className="field-label"><KeyRound size={12} strokeWidth={1.7} />Password</span>
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Workspace password" autoComplete="current-password" />
+          </label>
+          {error && <div className="error" role="alert">{error}</div>}
+          <button className="primary-btn login-submit" type="submit" disabled={busy}>
+            {busy ? <>Signing in... <Loader2 size={15} className="spin-icon" /></> : <>Sign in to workspace <ArrowRight size={16} strokeWidth={1.8} /></>}
+          </button>
+        </form>
+        {demoHint && (
+          <p className="login-demo"><Sparkles size={12} strokeWidth={1.8} /><span>Local preview: use any work email and password <code>vetra-demo</code>.</span></p>
+        )}
+        <p className="login-foot"><ShieldCheck size={13} strokeWidth={1.7} />Workspace and reports are private. Sessions expire after 7 days.</p>
+      </div>
+    </section>
+  );
+}
+
 export default function App() {
   const [view, setView] = useState<View>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("print") ? "report" : "overview"));
+  const [auth, setAuth] = useState<"checking" | "signed-out" | "signed-in">("checking");
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [exportingPdf, setExportingPdf] = useState<boolean>(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("print"));
   const [sourceType, setSourceType] = useState<SourceType>("github");
   const [repoUrl, setRepoUrl] = useState("https://github.com/pallets/click");
@@ -545,33 +654,56 @@ export default function App() {
     setSelectedNodeId(ids[0] || nextReport.graph.nodes[0]?.id || "");
   }
 
-  // Initial LLM status and recent scans.
-  useEffect(() => {
-    let cancelled = false;
-    getLlmStatus().then((st) => {
-      if (!cancelled) setLlmStatus(st);
-    }).catch(() => {});
-    listScans().then((scans) => {
-      if (cancelled) return;
+  // Load LLM status, recent scans, and the latest completed report after sign-in.
+  async function hydrateWorkspace() {
+    getLlmStatus().then(setLlmStatus).catch(() => {});
+    try {
+      const scans = await listScans();
       setRecentScans(scans);
       const running = scans.find((s) => s.status === "running" || s.status === "queued");
       if (running) setScan((prev) => prev ?? running);
       const latestDone = scans.find((s) => s.status === "completed");
       if (latestDone) {
-        getReport(latestDone.id).then((rep) => {
-          if (!cancelled) {
-            setLatestRealReport(rep);
-            applyReport(rep, false);
-            setScan(latestDone);
-          }
-        }).catch(() => {});
+        try {
+          const rep = await getReport(latestDone.id);
+          setLatestRealReport(rep);
+          applyReport(rep, false);
+          setScan((prev) => (prev && (prev.status === "queued" || prev.status === "running") ? prev : latestDone));
+        } catch {
+          // Keep the sample report when the saved report file is missing.
+        }
       }
-    }).catch(() => {});
+    } catch {
+      // A missing session is handled by the auth check.
+    }
+  }
+
+  // Check for an existing workspace session on first load.
+  useEffect(() => {
+    let cancelled = false;
+    getMe().then((me) => {
+      if (cancelled) return;
+      if (me) {
+        setUser(me);
+        setAuth("signed-in");
+        void hydrateWorkspace();
+      } else {
+        setAuth("signed-out");
+      }
+    }).catch(() => {
+      if (!cancelled) setAuth("signed-out");
+    });
+    return () => { cancelled = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Refresh the recent scan list only while signed in.
+  useEffect(() => {
+    if (auth !== "signed-in") return;
     const refreshTimer = setInterval(() => {
-      listScans().then((s) => { if (!cancelled) setRecentScans(s); }).catch(() => {});
+      listScans().then(setRecentScans).catch(() => {});
     }, 10000);
-    return () => { cancelled = true; clearInterval(refreshTimer); };
-  }, []);
+    return () => clearInterval(refreshTimer);
+  }, [auth]);
 
   // Poll active scan to completion.
   useEffect(() => {
@@ -693,6 +825,39 @@ export default function App() {
     applyReport(DEMO, true);
     setNotice(null);
     setView("report");
+    window.scrollTo({ top: 0 });
+  }
+
+  // Navigate between views. Workspace and Report require a signed-in session.
+  function goTo(next: View, options: { keepScroll?: boolean } = {}) {
+    setView(next);
+    if (!options.keepScroll) window.scrollTo({ top: 0 });
+  }
+
+  function handleAuthenticated(authenticatedUser: AuthUser) {
+    setUser(authenticatedUser);
+    setAuth("signed-in");
+    setError(null);
+    void hydrateWorkspace();
+    window.scrollTo({ top: 0 });
+  }
+
+  async function handleLogout() {
+    await logoutRequest().catch(() => {});
+    setUser(null);
+    setAuth("signed-out");
+    setScan(null);
+    setLatestRealReport(null);
+    setRecentScans([]);
+    setReport(DEMO);
+    setIsDemo(true);
+    setSelectedFindingId(DEMO.findings[0].id);
+    setNotice(null);
+    setError(null);
+    setExportingPdf(false);
+    setView("overview");
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+    window.scrollTo({ top: 0 });
   }
 
   function exportReport() {
@@ -716,42 +881,54 @@ export default function App() {
   }, []);
 
   const kpis = [
-    { label: "Code health", value: report.scores.health, suffix: "/100", tone: report.scores.health >= 75 ? "#5a9a74" : "#c98b2b", note: "Higher is better", icon: Activity, ringMax: 100, pct: Math.min(100, report.scores.health) },
-    { label: "AI code risk", value: report.scores.slop, suffix: "/100", tone: report.scores.slop < 35 ? "#5a9a74" : "#d97757", note: "Lower is better", icon: ShieldAlert, ringMax: 100, pct: Math.min(100, report.scores.slop) },
-    { label: "Tech debt", value: report.scores.technical_debt_hours, suffix: "h", tone: "#c98b2b", note: "Estimated fix effort", icon: Clock3, ringMax: 60, pct: Math.min(100, (report.scores.technical_debt_hours / 60) * 100) },
-    { label: "Duplication", value: report.scores.duplication_pct, suffix: "%", tone: report.scores.duplication_pct < 5 ? "#5a9a74" : "#c98b2b", note: "Target < 5%", icon: Copy, ringMax: 20, pct: Math.min(100, (report.scores.duplication_pct / 20) * 100) },
-    { label: "Coverage", value: report.scores.coverage_pct, suffix: "%", tone: report.scores.coverage_pct >= 60 ? "#5a9a74" : "#c98b2b", note: "Static test-ref estimate", icon: CheckCircle2, ringMax: 100, pct: Math.min(100, report.scores.coverage_pct) },
-    { label: "Findings", value: report.findings.length, suffix: "", tone: "#6b86b8", note: `${report.findings.filter((f) => f.severity === "critical" || f.severity === "high").length} high impact`, icon: Bug, ringMax: 20, pct: Math.min(100, (report.findings.length / 20) * 100) },
+    { label: "Code health", value: report.scores.health, suffix: "/100", tone: report.scores.health >= 75 ? "#1f8a5b" : "#b7791f", note: "Higher is better", icon: Activity, ringMax: 100, pct: Math.min(100, report.scores.health) },
+    { label: "AI code risk", value: report.scores.slop, suffix: "/100", tone: report.scores.slop < 35 ? "#1f8a5b" : "#d05a2c", note: "Lower is better", icon: ShieldAlert, ringMax: 100, pct: Math.min(100, report.scores.slop) },
+    { label: "Tech debt", value: report.scores.technical_debt_hours, suffix: "h", tone: "#b7791f", note: "Estimated fix effort", icon: Clock3, ringMax: 60, pct: Math.min(100, (report.scores.technical_debt_hours / 60) * 100) },
+    { label: "Duplication", value: report.scores.duplication_pct, suffix: "%", tone: report.scores.duplication_pct < 5 ? "#1f8a5b" : "#b7791f", note: "Target < 5%", icon: Copy, ringMax: 20, pct: Math.min(100, (report.scores.duplication_pct / 20) * 100) },
+    { label: "Coverage", value: report.scores.coverage_pct, suffix: "%", tone: report.scores.coverage_pct >= 60 ? "#1f8a5b" : "#b7791f", note: "Static test-ref estimate", icon: CheckCircle2, ringMax: 100, pct: Math.min(100, report.scores.coverage_pct) },
+    { label: "Findings", value: report.findings.length, suffix: "", tone: "#3b5cf6", note: `${report.findings.filter((f) => f.severity === "critical" || f.severity === "high").length} high impact`, icon: Bug, ringMax: 20, pct: Math.min(100, (report.findings.length / 20) * 100) },
   ];
 
 
   const Nav = () => (
     <header className="topbar">
-      <div className="brand" onClick={() => setView("overview")} style={{ cursor: "pointer" }}>
+      <div className="brand" onClick={() => goTo("overview")} style={{ cursor: "pointer" }}>
         <img src="/vetra-logo.png" alt="Vetra logo" className="brand-logo" />
         <div>
           <div className="brand-name">Vetra</div>
-          <div className="brand-sub">Code audit & AI code checks</div>
+          <div className="brand-sub">Code due diligence for the C-suite</div>
         </div>
       </div>
       <nav className="nav">
-        <button className={`nav-link ${view === "overview" ? "active" : ""}`} onClick={() => { setView("overview"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><LayoutGrid size={15} strokeWidth={1.7} />Overview</button>
-        <button className={`nav-link ${view === "dashboard" ? "active" : ""}`} onClick={() => { setView("dashboard"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><LayoutDashboard size={15} strokeWidth={1.7} />Workspace</button>
-        <button className={`nav-link ${view === "report" ? "active" : ""}`} onClick={() => { setView("report"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><FileText size={15} strokeWidth={1.7} />Report</button>
+        <button className={`nav-link ${view === "overview" ? "active" : ""}`} onClick={() => goTo("overview")}><LayoutGrid size={15} strokeWidth={1.7} />Overview</button>
+        {auth === "signed-in" && (
+          <>
+            <button className={`nav-link ${view === "dashboard" ? "active" : ""}`} onClick={() => goTo("dashboard")}><LayoutDashboard size={15} strokeWidth={1.7} />Workspace</button>
+            <button className={`nav-link ${view === "report" ? "active" : ""}`} onClick={() => goTo("report")}><FileText size={15} strokeWidth={1.7} />Report</button>
+          </>
+        )}
       </nav>
       <div className="topbar-right">
-        {llmStatus && (
-          <span className="meta-pill llm-pill" title={llmStatus.available ? `Ollama at ${llmStatus.base_url}` : llmStatus.reason}>
-            <Cpu size={12} strokeWidth={1.7} />
-            <span className={`dot ${llmStatus.available ? "completed" : "failed"}`} />
-            {llmStatus.available ? (llmStatus.model || "Local LLM") : "LLM offline"}
-          </span>
-        )}
-        <span className="meta-pill status-pill">
-          <span className={`dot ${activeScan ? "running" : isDemo ? "demo" : "completed"}`} />
-          {activeScan ? `Scanning · ${scan!.progress}%` : isDemo ? "Sample report" : "Live report"}
-        </span>
-        <button className="btn-primary-sm" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}><ScanLine size={15} strokeWidth={1.8} />Scan a repository</button>
+        {auth === "signed-in" ? (
+          <>
+            {llmStatus && (
+              <span className="meta-pill llm-pill" title={llmStatus.available ? `Ollama at ${llmStatus.base_url}` : llmStatus.reason}>
+                <Cpu size={12} strokeWidth={1.7} />
+                <span className={`dot ${llmStatus.available ? "completed" : "failed"}`} />
+                {llmStatus.available ? (llmStatus.model || "Local LLM") : "LLM offline"}
+              </span>
+            )}
+            <span className="meta-pill status-pill">
+              <span className={`dot ${activeScan ? "running" : isDemo ? "demo" : "completed"}`} />
+              {activeScan ? `Scanning · ${scan!.progress}%` : isDemo ? "Sample report" : "Live report"}
+            </span>
+            <span className="meta-pill nav-user" title={`Signed in as ${user?.email || ""}`}><UserRound size={12} strokeWidth={1.7} />{user?.email}</span>
+            <button className="btn-primary-sm" onClick={() => { setView("dashboard"); window.scrollTo({ top: 0 }); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}><ScanLine size={15} strokeWidth={1.8} />Scan a repository</button>
+            <button className="signout-btn" type="button" onClick={handleLogout} title="Sign out"><LogOut size={14} strokeWidth={1.7} /><span>Sign out</span></button>
+          </>
+        ) : auth === "signed-out" ? (
+          <button className="btn-primary-sm" onClick={() => goTo("dashboard")}><LogIn size={15} strokeWidth={1.8} />Sign in</button>
+        ) : null}
       </div>
     </header>
   );
@@ -823,38 +1000,43 @@ export default function App() {
   );
   return (
     <div className="app">
-      <div className="shell">
+      <div className={`shell ${auth !== "signed-in" && view !== "overview" ? "shell-login" : ""}`}>
         <Nav />
 
-        {view === "overview" && (
+        {auth === "checking" && (
+          <div className="auth-checking" role="status"><Loader2 size={17} className="spin-icon" /> Checking workspace session...</div>
+        )}
+
+        {auth !== "checking" && view === "overview" && (
           <>
             <section className="hero hero-centered">
               <div className="hero-copy hero-copy-centered">
-                <p className="eyebrow">Code due diligence platform</p>
-                <h1>Know the code before you ship or sign.</h1>
-                <p className="hero-lead">Vetra scans Python, JavaScript, and TypeScript codebases for security, reliability, architecture debt, and AI-generated code risk. Start with a Code Scan. Add deal-ready assessments when you buy, sell, or merge.</p>
+                <p className="eyebrow"><span className="eyebrow-index">[01]</span> Code due diligence for the C-suite</p>
+                <h1><span>Built for the <span className="nowrap">C-suite.</span></span> <span className="hero-dim">Grounded in the code.</span></h1>
+                <p className="hero-lead">Vetra turns Python, JavaScript, and TypeScript codebases into decisions leaders can act on: a clear verdict, a costed remediation range, red flags with deal treatment, and a first 100-day plan. Every claim ties to a file and line.</p>
                 <div className="hero-actions hero-actions-centered">
-                  <button className="primary-btn" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}>Scan a repository <ArrowRight size={16} strokeWidth={1.8} /></button>
-                  <button className="ghost-btn" onClick={openSampleReport}>See a sample report <ArrowRight size={14} strokeWidth={1.6} /></button>
+                  <button className="primary-btn" onClick={() => goTo("dashboard")}>{auth === "signed-in" ? "Open workspace" : "Sign in to workspace"} <ArrowRight size={16} strokeWidth={1.8} /></button>
+                  <button className="ghost-btn" onClick={() => document.getElementById("platform")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Explore the platform <ArrowRight size={14} strokeWidth={1.6} /></button>
                 </div>
+                <p className="hero-note"><Lock size={13} strokeWidth={1.7} />Private workspace. Read-only analysis. Target code is never executed.</p>
               </div>
 
               <div className="hero-showcase" aria-label="Product preview">
-                <button type="button" className="shot-card shot-card-left" onClick={() => { setView("dashboard"); setTimeout(() => document.getElementById("workspace-findings")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); }} aria-label="Open findings and evidence in workspace">
+                <button type="button" className="shot-card shot-card-left" onClick={() => goTo("dashboard")} aria-label="Open findings and evidence in workspace">
                   <div className="shot-bar">
                     <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
                     <span className="shot-title"><FileSearch size={13} strokeWidth={1.8} />Findings &amp; evidence</span>
                   </div>
                   <div className="shot-img-wrap"><img src="/screenshots/dashboard-findings.png" alt="Vetra findings and evidence view" /></div>
                 </button>
-                <button type="button" className="shot-card shot-card-main" onClick={() => { setView("dashboard"); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label="Open workspace dashboard">
+                <button type="button" className="shot-card shot-card-main" onClick={() => goTo("dashboard")} aria-label="Open workspace dashboard">
                   <div className="shot-bar">
                     <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
                     <span className="shot-title"><LayoutDashboard size={13} strokeWidth={1.8} />Workspace dashboard</span>
                   </div>
                   <div className="shot-img-wrap"><img src="/screenshots/dashboard-workspace.png" alt="Vetra workspace dashboard with KPIs, quality gate, and dependency graph" /></div>
                 </button>
-                <button type="button" className="shot-card shot-card-right" onClick={() => { setView("report"); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label="Open audit report">
+                <button type="button" className="shot-card shot-card-right" onClick={() => goTo("report")} aria-label="Open audit report">
                   <div className="shot-bar">
                     <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
                     <span className="shot-title"><ShieldCheck size={13} strokeWidth={1.8} />Audit report</span>
@@ -864,151 +1046,251 @@ export default function App() {
               </div>
             </section>
 
-            <section className="feature-grid feature-grid-light">
-              <div className="feature">
-                <div className="feature-icon"><FileSearch size={20} strokeWidth={1.6} /></div>
-                <h3>Evidence-first findings</h3>
-                <p>Every issue includes the file, snippet, severity, and a recommended fix.</p>
+            <section className="proof-grid" aria-label="Vetra at a glance">
+              {[
+                { icon: ShieldCheck, index: "[A]", title: "Read-only by design", text: "0 target files executed or installed." },
+                { icon: FileCheck2, index: "[B]", title: "Every claim has evidence", text: "File, line, snippet, and confidence." },
+                { icon: Cpu, index: "[C]", title: "Local LLM review", text: "Confirms or rejects. Never invents findings." },
+                { icon: LayoutGrid, index: "[D]", title: "Four engagement paths", text: "One runs on demand. Three are by request." },
+              ].map((p) => {
+                const Icon = p.icon;
+                return (
+                  <article className="proof-card" key={p.title}>
+                    <div className="proof-card-top"><span>{p.index}</span><Icon size={17} strokeWidth={1.7} /></div>
+                    <h3>{p.title}</h3>
+                    <p>{p.text}</p>
+                  </article>
+                );
+              })}
+            </section>
+
+            <section className="section-block" id="outcomes">
+              <div className="section-head">
+                <p className="eyebrow"><span className="eyebrow-index">[02]</span> What leaders get</p>
+                <h2>Decision-ready answers, not a longer backlog.</h2>
+                <p>Most code tools stop at a list of issues. Vetra packages every scan the way a board, investment committee, or deal team reviews risk.</p>
               </div>
-              <div className="feature">
-                <div className="feature-icon"><Network size={20} strokeWidth={1.6} /></div>
-                <h3>Blast radius</h3>
-                <p>See dependency impact and connected modules before a change reaches production.</p>
-              </div>
-              <div className="feature">
-                <div className="feature-icon"><ShieldCheck size={20} strokeWidth={1.6} /></div>
-                <h3>Clear quality gate</h3>
-                <p>A quality gate, risk ratings, and fix order help your team decide what to do first.</p>
+              <div className="outcome-grid">
+                {[
+                  { icon: Gauge, title: "Plain-language verdict", text: "Proceed, proceed with conditions, remediate before close, or high risk. One headline a CEO can repeat, backed by a 0–100 risk score and the basis behind it.", featured: true },
+                  { icon: CircleDollarSign, title: "Costed remediation", text: "Engineering hours, a dollar range, and a timeline, with the rate basis stated. Shown as a planning range, not a vendor quote." },
+                  { icon: ShieldAlert, title: "Red flags with deal treatment", text: "Each material issue carries a treatment: pre-close condition, price adjustment, escrow or holdback, reps and warranties, or the 100-day plan." },
+                  { icon: ListChecks, title: "First 100 days", text: "A phased plan for days 0–30, 31–60, and 61–100, with specific file-level actions an engineering team can start on day one." },
+                  { icon: FileCheck2, title: "Verified vs not verified", text: "An explicit scope of what the scan covered and what it did not, plus the evidence mix of static findings and AI-confirmed findings." },
+                  { icon: Network, title: "Evidence and blast radius", text: "Every finding ties to a file, line, snippet, confidence level, and the dependent modules a change can affect." },
+                ].map((o, i) => {
+                  const Icon = o.icon;
+                  return (
+                    <article className={`outcome-card ${o.featured ? "featured" : ""}`} key={o.title}>
+                      <div className="outcome-card-top"><span>{String(i + 1).padStart(2, "0")}</span><span className="outcome-icon"><Icon size={18} strokeWidth={1.7} /></span></div>
+                      <h3>{o.title}</h3>
+                      <p>{o.text}</p>
+                    </article>
+                  );
+                })}
               </div>
             </section>
 
-            <section className="services" id="services" aria-label="Services">
+            <section className="section-block platform-section" id="platform">
+              <div className="platform-copy">
+                <p className="eyebrow"><span className="eyebrow-index">[03]</span> What the engine examines</p>
+                <h2>Six lenses on one codebase.</h2>
+                <p>Deterministic rules do the measuring. A local LLM reviews, confirms or rejects, and never adds an ungrounded finding to the score. The result is fast, private, and repeatable.</p>
+                <div className="readonly-note">
+                  <ShieldCheck size={20} strokeWidth={1.7} />
+                  <div>
+                    <strong>Read-only by design</strong>
+                    <p>Target code is never executed and target dependencies are never installed. Private repository tokens stay in memory and are never stored.</p>
+                  </div>
+                </div>
+              </div>
+              <div className="lens-grid">
+                {[
+                  { icon: ShieldAlert, title: "Security & secrets", text: "Hardcoded credentials, disabled TLS checks, injection paths, unsafe deserialization, and weak authentication patterns." },
+                  { icon: Activity, title: "Reliability", text: "Swallowed exceptions, unguarded I/O, fragile async work, empty error paths, and runtime traps." },
+                  { icon: Network, title: "Architecture & dependencies", text: "Module cycles, coupling, blast radius, and a file-level dependency graph leadership can actually read." },
+                  { icon: Sparkles, title: "AI-generated code risk", text: "Hallucinated imports, fake tests, duplicate blocks, placeholder logic, and patterns that pass review but fail in production." },
+                  { icon: Wrench, title: "Maintainability & test signals", text: "Oversized functions, complexity, dead code, duplication, and a static test-reference coverage estimate." },
+                  { icon: Flame, title: "Change hotspots", text: "Git churn joined with complexity to show where the next incident or rewrite cost is most likely to appear." },
+                ].map((l, i) => {
+                  const Icon = l.icon;
+                  return (
+                    <article className="lens-card" key={l.title}>
+                      <div className="lens-top">
+                        <span className="lens-icon"><Icon size={17} strokeWidth={1.7} /></span>
+                        <span className="lens-index">{String(i + 1).padStart(2, "0")}</span>
+                        <h3>{l.title}</h3>
+                      </div>
+                      <p>{l.text}</p>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="section-block" id="how-it-works">
+              <div className="section-head">
+                <p className="eyebrow"><span className="eyebrow-index">[04]</span> How it works</p>
+                <h2>From repository to board-ready answer in four steps.</h2>
+              </div>
+              <div className="steps-grid">
+                {[
+                  { icon: Link2, title: "Connect", text: "Point Vetra at a GitHub or GitLab repository, or upload a ZIP up to 50 MB. Private repositories use a token that is never written to disk." },
+                  { icon: Cpu, title: "Analyze", text: "Static analyzers measure the codebase, then a local Ollama model confirms or rejects findings. Unverified AI claims are discarded, and the scan stays read-only." },
+                  { icon: FileText, title: "Decide", text: "Read the verdict, risk score, cost range, red flags with deal treatment, and verified scope in the workspace or as a PDF or JSON report." },
+                  { icon: Wrench, title: "Act", text: "Work the 100-day plan, clear the quality gate, and re-scan against the same baseline to prove the risk actually went down." },
+                ].map((s, i) => {
+                  const Icon = s.icon;
+                  return (
+                    <article className="step" key={s.title}>
+                      <div className="step-top"><span className="step-index">STEP {String(i + 1).padStart(2, "0")}</span><span className="step-icon"><Icon size={18} strokeWidth={1.7} /></span></div>
+                      <h3>{s.title}</h3>
+                      <p>{s.text}</p>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="services" id="services" aria-label="Engagements">
               <div className="services-head">
                 <div>
-                  <p className="eyebrow">Services</p>
-                  <h2>Four ways to see your code clearly.</h2>
+                  <p className="eyebrow"><span className="eyebrow-index">[05]</span> Engagements</p>
+                  <h2>Four ways to put Vetra to work.</h2>
                 </div>
-                <p className="services-lead">Start with the scan that runs today. Add the others when a deal, a board review, or a turnaround needs more than a findings list. Every engagement starts from the same evidence base: a read-only code scan.</p>
+                <p className="services-lead">Every engagement shares the same evidence base. Only Code Scan runs on demand in this workspace today. The other three are scoped per engagement.</p>
               </div>
               <div className="service-grid">
                 <article className="service-card service-live">
-                  <div className="service-top">
-                    <span className="service-num">01</span>
-                    <span className="service-badge live">Available now</span>
-                  </div>
-                  <div className="service-icon"><ScanLine size={20} strokeWidth={1.6} /></div>
-                  <h3>Code Scan</h3>
-                  <p className="service-audience">Static + dynamic AI engine · for product and engineering teams</p>
-                  <p className="service-desc">An evidence-backed baseline of code health, security, reliability, and AI-generated code risk.</p>
-                  <ul className="service-list">
-                    <li>Static AST and rule analysis for Python, JavaScript, and TypeScript.</li>
-                    <li>Local LLM review confirms or rejects findings and flags AI code patterns.</li>
-                    <li>Dependency graph, blast radius, quality gate, and PDF or JSON export.</li>
-                    <li>Read-only: target code is never executed and dependencies are never installed.</li>
-                  </ul>
-                  <button type="button" className="ghost-btn service-link" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}>Run a code scan <ArrowRight size={14} strokeWidth={1.6} /></button>
-                </article>
-
-                <article className="service-card">
-                  <div className="service-top">
-                    <span className="service-num">02</span>
-                    <span className="service-badge">Offer · by request</span>
-                  </div>
-                  <div className="service-icon"><FileText size={20} strokeWidth={1.6} /></div>
-                  <h3>Executive Assessment</h3>
-                  <p className="service-audience">Pre-deal diligence · for founders and investors without a technical team</p>
-                  <p className="service-desc">A plain-language review that tells a non-technical reader whether the technology supports the deal.</p>
-                  <ul className="service-list">
-                    <li>One-page verdict: proceed, proceed with conditions, or remediate before close.</li>
-                    <li>Business-language risks, ratings, and a remediation cost range.</li>
-                    <li>What the scan verified and what it could not verify.</li>
-                    <li>A 100-day plan your technical team can execute after close.</li>
-                  </ul>
-                  <button type="button" className="ghost-btn service-link" onClick={() => { setView("dashboard"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>See the assessment view <ArrowRight size={14} strokeWidth={1.6} /></button>
-                </article>
-
-                <article className="service-card">
-                  <div className="service-top">
-                    <span className="service-num">03</span>
-                    <span className="service-badge">Offer · by request</span>
-                  </div>
-                  <div className="service-icon"><Layers size={20} strokeWidth={1.6} /></div>
-                  <h3>M&amp;A Merge Assessment</h3>
-                  <p className="service-audience">Codebase interoperability · for acquirers combining two companies</p>
-                  <p className="service-desc">Measure how much friction the two codebases will create before you commit to an integration plan.</p>
-                  <ul className="service-list">
-                    <li>Stack, runtime, package, and framework compatibility matrix.</li>
-                    <li>Shared identity, API, schema, and duplicate-platform analysis.</li>
-                    <li>Integration friction score, effort range, and key-person exposure.</li>
-                    <li>Recommended path: interoperate, partially consolidate, or merge.</li>
-                  </ul>
-                  <button type="button" className="ghost-btn service-link" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}>Start with a code scan <ArrowRight size={14} strokeWidth={1.6} /></button>
-                </article>
-
-                <article className="service-card">
-                  <div className="service-top">
-                    <span className="service-num">04</span>
-                    <span className="service-badge">Offer · by request</span>
-                  </div>
-                  <div className="service-icon"><Wrench size={20} strokeWidth={1.6} /></div>
-                  <h3>Plan of Action</h3>
-                  <p className="service-audience">Prioritized roadmap · for teams that need a sequence, not a score</p>
-                  <p className="service-desc">Turn findings into a costed work plan with owners, order, and proof of progress.</p>
-                  <ul className="service-list">
-                    <li>Workstreams for days 0–30, 31–60, and 61–100.</li>
-                    <li>Owners, effort estimates, cost ranges, and definition of done.</li>
-                    <li>Quality-gate targets and re-scan checkpoints to prove progress.</li>
-                    <li>Deal treatments for each red flag: price adjustment, escrow, or pre-close condition.</li>
-                  </ul>
-                  <button type="button" className="ghost-btn service-link" onClick={() => { setView("overview"); setTimeout(() => document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}>Start with a code scan <ArrowRight size={14} strokeWidth={1.6} /></button>
-                </article>
-              </div>
-              <p className="services-note">Code Scan runs now in this dashboard. Executive Assessment, M&amp;A Merge Assessment, and Plan of Action are scoped per engagement and start from a Code Scan. Every report includes a first deal-readiness view: verdict, remediation cost range, red flags with deal treatment, a 100-day plan, and what was not verified.</p>
-            </section>
-
-            <section className="connect-section" style={{ marginTop: 56 }}>
-              <div className="connect-copy">
-                <p className="eyebrow">Start a scan</p>
-                <h2>Bring your code.</h2>
-                <p className="panel-sub" style={{ fontSize: 18, lineHeight: 1.8, maxWidth: 460, color: "#5f5e5a" }}>Connect GitHub, GitLab, or upload a ZIP. Read-only analysis — your code is never executed.</p>
-              </div>
-              <ScanForm />
-            </section>
-
-            {activeScan && <div style={{ marginTop: 24 }}><ScanProgressPanel scan={scan!} /></div>}
-
-            {recentScans.length > 0 && (
-              <section style={{ marginTop: 32 }}>
-                <div className="panel panel-pad">
-                  <div className="panel-head" style={{ marginBottom: 10 }}>
-                    <div>
-                      <p className="label label-with-icon" style={{ margin: 0 }}><History size={13} strokeWidth={1.8} />Recent scans</p>
-                      <h2 className="panel-title" style={{ marginTop: 6 }}>Open a saved audit</h2>
+                  <div className="service-visual">
+                    <div className="service-visual-top">
+                      <span className="service-num">[01]</span>
+                      <span className="service-badge live">Available now</span>
                     </div>
-                    <span className="meta-pill muted">{recentScans.length} scans stored locally</span>
+                    <div className="service-term" aria-hidden="true">
+                      <div><span className="term-prompt">$</span> vetra scan payments-api</div>
+                      <div><span className="term-key">status</span> baseline ready</div>
+                      <div><span className="term-key">checks</span> security · reliability · ai_slop</div>
+                    </div>
+                    <div className="service-visual-foot"><ScanLine size={15} strokeWidth={1.7} /><span>code_scan</span><em>run on demand</em></div>
                   </div>
-                  <div className="recent-grid">
-                    {recentScans.slice(0, 6).map((rec) => (
-                      <button key={rec.id} type="button" className="recent-card" onClick={() => openRecentScan(rec)}>
-                        <div className="recent-card-top">
-                          <span className={`dot ${rec.status}`} />
-                          <span className="recent-status">{rec.status === "completed" ? "Completed" : rec.status === "failed" ? "Failed" : `${rec.progress}%`}</span>
-                          <span className="recent-time">{timeAgo(rec.created_at)}</span>
-                        </div>
-                        <div className="recent-repo">{rec.repository_url || `ZIP scan · ${rec.id.slice(0, 8)}`}</div>
-                        <div className="recent-meta">
-                          {rec.files_scanned ? `${rec.files_scanned} files · ` : ""}{rec.status === "completed" ? `Health report ready` : rec.stage}
-                        </div>
-                      </button>
-                    ))}
+                  <div className="service-body">
+                    <h3>Code Scan</h3>
+                    <p className="service-audience">Recurring code assurance · for product and engineering teams</p>
+                    <p className="service-desc">A repeatable, evidence-backed baseline of code health, security, reliability, and AI-generated code risk.</p>
+                    <ul className="service-list">
+                      <li>Static AST and rule analysis for Python, JavaScript, and TypeScript.</li>
+                      <li>Local LLM review that confirms or rejects findings and flags AI code patterns.</li>
+                      <li>Dependency graph, blast radius, quality gate, and PDF or JSON export.</li>
+                      <li>Read-only: target code is never executed and dependencies are never installed.</li>
+                    </ul>
+                    <button type="button" className="ghost-btn service-link" onClick={() => goTo("dashboard")}>{auth === "signed-in" ? "Open the scan workspace" : "Sign in to run a scan"} <ArrowRight size={14} strokeWidth={1.6} /></button>
                   </div>
-                </div>
-              </section>
-            )}
+                </article>
+
+                <article className="service-card">
+                  <div className="service-visual">
+                    <div className="service-visual-top">
+                      <span className="service-num">[02]</span>
+                      <span className="service-badge">Offer · by request</span>
+                    </div>
+                    <div className="service-term" aria-hidden="true">
+                      <div><span className="term-key">verdict</span> remediate_before_close</div>
+                      <div><span className="term-key">risk</span> 62 / 100</div>
+                      <div><span className="term-key">report</span> board-ready · plain language</div>
+                    </div>
+                    <div className="service-visual-foot"><FileText size={15} strokeWidth={1.7} /><span>executive_assessment</span><em>by request</em></div>
+                  </div>
+                  <div className="service-body">
+                    <h3>Executive Assessment</h3>
+                    <p className="service-audience">Pre-deal diligence · for founders and investors without a technical team</p>
+                    <p className="service-desc">A plain-language assessment that tells a non-technical reader whether the technology supports the deal.</p>
+                    <ul className="service-list">
+                      <li>One-page verdict, risk score, and ratings in business language.</li>
+                      <li>Remediation hours, dollar range, and timeline with stated assumptions.</li>
+                      <li>What the scan verified and what it could not verify.</li>
+                      <li>A 100-day plan your technical team can execute after close.</li>
+                    </ul>
+                    <button type="button" className="ghost-btn service-link" onClick={() => goTo("report")}>See the assessment view <ArrowRight size={14} strokeWidth={1.6} /></button>
+                  </div>
+                </article>
+
+                <article className="service-card">
+                  <div className="service-visual">
+                    <div className="service-visual-top">
+                      <span className="service-num">[03]</span>
+                      <span className="service-badge">Offer · by request</span>
+                    </div>
+                    <div className="service-term" aria-hidden="true">
+                      <div><span className="term-key">path</span> interoperate | consolidate | merge</div>
+                      <div><span className="term-key">compare</span> stack · api · schema · identity</div>
+                      <div><span className="term-key">output</span> integration friction score</div>
+                    </div>
+                    <div className="service-visual-foot"><Layers size={15} strokeWidth={1.7} /><span>m_and_a_merge</span><em>by request</em></div>
+                  </div>
+                  <div className="service-body">
+                    <h3>M&amp;A Merge Assessment</h3>
+                    <p className="service-audience">Codebase interoperability · for acquirers combining two companies</p>
+                    <p className="service-desc">Measure how much friction the two codebases will create before you commit to an integration plan.</p>
+                    <ul className="service-list">
+                      <li>Stack, runtime, package, and framework compatibility matrix.</li>
+                      <li>Shared identity, API, schema, and duplicate-platform analysis.</li>
+                      <li>Integration friction score, effort range, and key-person exposure.</li>
+                      <li>Recommended path: interoperate, partially consolidate, or merge.</li>
+                    </ul>
+                    <button type="button" className="ghost-btn service-link" onClick={() => goTo("report")}>See a deal-readiness report <ArrowRight size={14} strokeWidth={1.6} /></button>
+                  </div>
+                </article>
+
+                <article className="service-card">
+                  <div className="service-visual">
+                    <div className="service-visual-top">
+                      <span className="service-num">[04]</span>
+                      <span className="service-badge">Offer · by request</span>
+                    </div>
+                    <div className="service-term" aria-hidden="true">
+                      <div><span className="term-key">days 0–30</span> stabilize security + reliability</div>
+                      <div><span className="term-key">days 31–60</span> reduce structural risk</div>
+                      <div><span className="term-key">days 61–100</span> raise coverage · prevent regressions</div>
+                    </div>
+                    <div className="service-visual-foot"><Wrench size={15} strokeWidth={1.7} /><span>plan_of_action</span><em>by request</em></div>
+                  </div>
+                  <div className="service-body">
+                    <h3>Plan of Action</h3>
+                    <p className="service-audience">Prioritized roadmap · for teams that need a sequence, not a score</p>
+                    <p className="service-desc">Turn findings into a costed work plan with owners, order, and proof of progress.</p>
+                    <ul className="service-list">
+                      <li>Workstreams for days 0–30, 31–60, and 61–100.</li>
+                      <li>Owners, effort estimates, cost ranges, and definition of done.</li>
+                      <li>Quality-gate targets and re-scan checkpoints to prove progress.</li>
+                      <li>Deal treatments for each red flag: price adjustment, escrow, or pre-close condition.</li>
+                    </ul>
+                    <button type="button" className="ghost-btn service-link" onClick={() => goTo("report")}>See a live 100-day plan <ArrowRight size={14} strokeWidth={1.6} /></button>
+                  </div>
+                </article>
+              </div>
+              <p className="services-note">Code Scan runs now in this workspace. Executive Assessment, M&amp;A Merge Assessment, and Plan of Action are scoped per engagement and begin with a baseline scan. Every report includes a first deal-readiness view: verdict, risk score, remediation cost range, red flags with deal treatment, a 100-day plan, and what was not verified.</p>
+            </section>
+
+            <section className="cta-band" aria-label="Workspace access">
+              <div>
+                <p className="eyebrow"><span className="eyebrow-index">[06]</span> Private workspace</p>
+                <h2>Bring the code. Leave with a decision.</h2>
+                <p>Sign in to run a read-only scan, open the latest report, or export a board-ready PDF. Workspace and reports are available only to signed-in users.</p>
+              </div>
+              <div className="cta-band-actions">
+                <button className="primary-btn cta-primary" onClick={() => goTo("dashboard")}>{auth === "signed-in" ? "Open workspace" : "Sign in to workspace"} <ArrowRight size={16} strokeWidth={1.8} /></button>
+                <button className="cta-link" onClick={() => goTo("report")}>Open the latest report</button>
+              </div>
+            </section>
           </>
         )}
 
-        {view === "dashboard" && (
+        {auth === "signed-out" && view !== "overview" && (
+          <LoginView onAuthenticated={handleAuthenticated} reason={view === "report" ? "Sign in to open the report and deal-readiness view." : "Sign in to open the workspace, run scans, and see results."} />
+        )}
+
+        {auth === "signed-in" && view === "dashboard" && (
           <>
             <div className="page-head">
               <div>
@@ -1215,7 +1497,7 @@ export default function App() {
           </>
         )}
 
-        {view === "report" && (
+        {auth === "signed-in" && view === "report" && (
           <div className="report-page">
             {isDemo && (
               <div className="sample-banner" style={{ marginBottom: 16 }}>
@@ -1464,7 +1746,7 @@ export default function App() {
 
         <footer className="site-footer">
           <div className="footer-brand"><img src="/vetra-logo.png" alt="" aria-hidden="true" /><span>Vetra</span></div>
-          <p className="footer-note">Code audit reports for security, reliability, architecture, and AI-generated code risk. {isDemo ? "Currently displaying sample data." : `Showing real audit ${report.scan.scan_id}.`}</p>
+          <p className="footer-note">Code due diligence for the C-suite: security, reliability, architecture, AI-generated code risk, and deal readiness. {auth === "signed-in" ? (isDemo ? "Currently displaying sample data." : `Showing real audit ${report.scan.scan_id}.`) : "Workspace and reports require sign-in."}</p>
         </footer>
       </div>
     </div>
