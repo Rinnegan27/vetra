@@ -1022,27 +1022,25 @@ export default function App() {
               </div>
 
               <div className="hero-showcase" aria-label="Product preview">
-                <button type="button" className="shot-card shot-card-left" onClick={() => goTo("dashboard")} aria-label="Open findings and evidence in workspace">
-                  <div className="shot-bar">
-                    <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
-                    <span className="shot-title"><FileSearch size={13} strokeWidth={1.8} />Findings &amp; evidence</span>
-                  </div>
-                  <div className="shot-img-wrap"><img src="/screenshots/dashboard-findings.png" alt="Vetra findings and evidence view" /></div>
-                </button>
-                <button type="button" className="shot-card shot-card-main" onClick={() => goTo("dashboard")} aria-label="Open workspace dashboard">
-                  <div className="shot-bar">
-                    <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
-                    <span className="shot-title"><LayoutDashboard size={13} strokeWidth={1.8} />Workspace dashboard</span>
-                  </div>
-                  <div className="shot-img-wrap"><img src="/screenshots/dashboard-workspace.png" alt="Vetra workspace dashboard with KPIs, quality gate, and dependency graph" /></div>
-                </button>
-                <button type="button" className="shot-card shot-card-right" onClick={() => goTo("report")} aria-label="Open audit report">
-                  <div className="shot-bar">
-                    <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
-                    <span className="shot-title"><ShieldCheck size={13} strokeWidth={1.8} />Audit report</span>
-                  </div>
-                  <div className="shot-img-wrap"><img src="/screenshots/report-summary.png" alt="Vetra audit report summary and quality gate" /></div>
-                </button>
+                {([
+                  { target: "dashboard", title: "Workspace dashboard", icon: LayoutDashboard, img: "/screenshots/dashboard-workspace.png", alt: "Vetra workspace dashboard with KPIs, quality gate, and dependency graph", label: "Open workspace dashboard" },
+                  { target: "dashboard", title: "Findings & evidence", icon: FileSearch, img: "/screenshots/dashboard-findings.png", alt: "Vetra findings and evidence view", label: "Open findings and evidence in workspace" },
+                  { target: "dashboard", title: "Dependency graph", icon: Network, img: "/screenshots/dashboard-graph.png", alt: "Vetra dependency graph and blast radius view", label: "Open the dependency graph in workspace" },
+                  { target: "report", title: "Audit report", icon: ShieldCheck, img: "/screenshots/report-summary.png", alt: "Vetra audit report summary and quality gate", label: "Open audit report" },
+                  { target: "report", title: "Deal readiness", icon: FileText, img: "/screenshots/report-deal-readiness.png", alt: "Vetra deal readiness verdict, red flags, and 100-day plan", label: "Open the deal readiness report" },
+                  { target: "report", title: "Scores & charts", icon: BarChart3, img: "/screenshots/report-charts.png", alt: "Vetra report category scores, hotspot map, and hotspot files", label: "Open report scores and charts" },
+                ] as const).map((shot) => {
+                  const Icon = shot.icon;
+                  return (
+                    <button type="button" className="shot-card" key={shot.title} onClick={() => goTo(shot.target)} aria-label={shot.label}>
+                      <div className="shot-bar">
+                        <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
+                        <span className="shot-title"><Icon size={13} strokeWidth={1.8} />{shot.title}</span>
+                      </div>
+                      <div className="shot-img-wrap"><img src={shot.img} alt={shot.alt} /></div>
+                    </button>
+                  );
+                })}
               </div>
             </section>
 
