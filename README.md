@@ -59,7 +59,7 @@ The interface uses the opencode.ai visual system:
 - Off-white canvas, near-black text, one blue accent, and square corners.
 - OpenMono for all text: headings, body copy, controls, labels, data, reports, and PDF exports.
 - Self-hosted font in `frontend/public/fonts/`. OpenMono uses the SIL Open Font License 1.1. See `OpenMono-OFL.txt` in that folder.
-- The hero is centered and uses six equal-size preview cards with a 3D tilt and hover lift.
+- The hero is centered and shows the six preview cards in an infinite horizontal slider. The slider pauses on hover and keyboard focus, keeps the 3D tilt and hover lift, and stops motion and becomes scrollable with `prefers-reduced-motion`.
 - Landing sections use icon-led cards. Blue highlights mark key phrases, and each of the four services has its own card with an honest availability badge.
 
 ## Prerequisites
@@ -142,6 +142,12 @@ Open the **Report** view after a scan completes.
 - Click **Export PDF** to open the browser print dialog. Select **Save as PDF** to save an A4 report that contains all findings.
 
 To open the latest completed report in print layout directly, visit `http://127.0.0.1:5173/?print=1`.
+
+To open a specific completed scan, add its scan ID: `http://127.0.0.1:5173/?scan=<scan_id>` opens the workspace for that scan, and `http://127.0.0.1:5173/?print=1&scan=<scan_id>` opens its full print layout.
+
+## Saved reports in this repository
+
+`reports/` keeps one PDF and one JSON report for each audited repository. See `reports/README.md` for the scan IDs, commit SHAs, and key scores.
 
 ## Tests
 

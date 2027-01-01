@@ -1,0 +1,1336 @@
+{
+  "report_schema_version": "1.2",
+  "scan": {
+    "scan_id": "e5214c99-a201-461c-ab37-e16c021fd834",
+    "source_type": "github",
+    "repository": "github.com/Rinnegan27/acme-invoice-system",
+    "commit_sha": "5355f5377459",
+    "scanned_at": "2027-01-01T23:39:36.080421Z",
+    "duration_seconds": 57,
+    "files_scanned": 107,
+    "lines_scanned": 17318
+  },
+  "scores": {
+    "health": 85,
+    "slop": 0,
+    "technical_debt_hours": 16.5,
+    "duplication_pct": 4.58,
+    "coverage_pct": 63.1,
+    "categories": [
+      {
+        "category": "security",
+        "score": 97,
+        "findings": 3
+      },
+      {
+        "category": "reliability",
+        "score": 100,
+        "findings": 0
+      },
+      {
+        "category": "maintainability",
+        "score": 85,
+        "findings": 30
+      },
+      {
+        "category": "architecture",
+        "score": 100,
+        "findings": 0
+      },
+      {
+        "category": "ai_slop",
+        "score": 100,
+        "findings": 0
+      },
+      {
+        "category": "hygiene",
+        "score": 100,
+        "findings": 0
+      }
+    ]
+  },
+  "ratings": [
+    {
+      "area": "Security",
+      "grade": "A",
+      "value": "3 findings"
+    },
+    {
+      "area": "Reliability",
+      "grade": "A",
+      "value": "0 bug risks"
+    },
+    {
+      "area": "Maintainability",
+      "grade": "A",
+      "value": "16.5h debt"
+    },
+    {
+      "area": "AI code",
+      "grade": "A",
+      "value": "0/100 risk (0 signals)"
+    }
+  ],
+  "quality_gate": [
+    {
+      "name": "No critical security issue",
+      "status": "pass",
+      "actual": "0 critical",
+      "target": "0"
+    },
+    {
+      "name": "No undefined names or syntax errors",
+      "status": "pass",
+      "actual": "0 defects",
+      "target": "0"
+    },
+    {
+      "name": "Maintainability rating >= B",
+      "status": "pass",
+      "actual": "A",
+      "target": "B"
+    },
+    {
+      "name": "Duplication < 5%",
+      "status": "pass",
+      "actual": "4.58%",
+      "target": "< 5%"
+    },
+    {
+      "name": "Module test coverage estimate >= 60%",
+      "status": "pass",
+      "actual": "63%",
+      "target": ">= 60%"
+    }
+  ],
+  "summary": {
+    "executive_summary": "The software repository audit reveals a high level of maintainability issues, with several functions exceeding complexity thresholds and deeply nested control flows. Additionally, there is a potential SQL injection risk through string-based query construction. Overall health is 85/100, and AI code risk is low at 0/100.",
+    "key_risks": [
+      "Maintainability issues",
+      "SQL injection risk",
+      "Long functions and duplicated code"
+    ],
+    "fix_first": [
+      "Refactor functions exceeding complexity thresholds",
+      "Implement input validation for SQL queries"
+    ]
+  },
+  "deal_readiness": {
+    "verdict": "proceed_with_conditions",
+    "risk_level": "moderate",
+    "risk_score": 32,
+    "headline": "Proceed with conditions. Health is 85/100; price 16\u201333 engineering hours of remediation into the plan and track the red flags below.",
+    "cost_estimate": {
+      "effort_hours_low": 16.5,
+      "effort_hours_high": 33,
+      "cost_low_usd": 1600,
+      "cost_high_usd": 5300,
+      "timeline_weeks_low": 1,
+      "timeline_weeks_high": 2,
+      "rate_low_usd_per_hour": 95,
+      "rate_high_usd_per_hour": 160,
+      "basis": "Planning range: 16.5\u201333.0 engineering hours at $95\u2013$160/hour blended senior engineering cost. The high end covers testing, review, and integration overhead. Not a vendor quote."
+    },
+    "red_flags": [
+      {
+        "title": "Function exceeds complexity threshold (24)",
+        "severity": "medium",
+        "category": "maintainability",
+        "treatment": "Price adjustment or 100-day plan",
+        "reference": "invoice_automation/adapters/parsers.py:637",
+        "why": "Functions above cyclomatic complexity 15 contain too many independent branches to verify by inspection."
+      },
+      {
+        "title": "Deeply nested control flow in 'check_availability' (depth 7)",
+        "severity": "medium",
+        "category": "maintainability",
+        "treatment": "Price adjustment or 100-day plan",
+        "reference": "invoice_automation/adapters/sqlite_inventory.py:152",
+        "why": "Deep nesting increases cognitive load and hides edge cases."
+      },
+      {
+        "title": "Long function 'build_specs' (358 lines)",
+        "severity": "medium",
+        "category": "maintainability",
+        "treatment": "Price adjustment or 100-day plan",
+        "reference": "scripts/generate_corpus.py:238",
+        "why": "Long functions combine multiple decisions and are hard to review and test."
+      },
+      {
+        "title": "Possible SQL injection vector through string-based query construction",
+        "severity": "medium",
+        "category": "security",
+        "treatment": "Pre-close verification",
+        "reference": "invoice_automation/adapters/workbench_store.py:295",
+        "why": "Static analysis flagged this construct as a source of defects or maintenance cost."
+      }
+    ],
+    "plan_100_days": [
+      {
+        "phase": "Days 0\u201330",
+        "focus": "Stabilize security and reliability",
+        "actions": [
+          "Use parameterized queries or ORM (invoice_automation/adapters/workbench_store.py:295)",
+          "Add regression tests that reproduce each fixed error or security path."
+        ]
+      },
+      {
+        "phase": "Days 31\u201360",
+        "focus": "Reduce structural and maintainability risk",
+        "actions": [
+          "Refactor function to reduce complexity (invoice_automation/adapters/parsers.py:637)",
+          "Use guard clauses with early returns and extract inner loops into helpers. (invoice_automation/adapters/sqlite_inventory.py:152)",
+          "Extract cohesive blocks into smaller functions with single responsibilities. (scripts/generate_corpus.py:238)"
+        ]
+      },
+      {
+        "phase": "Days 61\u2013100",
+        "focus": "Raise coverage and prevent regressions",
+        "actions": [
+          "Keep the quality gate green as the baseline for the next release.",
+          "Add the quality gate to CI so new critical or high findings cannot merge unnoticed.",
+          "Re-run Vetra after remediation and compare health, AI code risk, and gate results with this baseline."
+        ]
+      }
+    ],
+    "verified": [
+      "Static AST and rule analysis of 107 source files (14,887 code lines).",
+      "33 reportable findings (0 critical, 0 high, 11 medium, 22 low) with file and line evidence.",
+      "Import usage compared with package manifests; test references counted across test files.",
+      "Git churn from up to 100 commits.",
+      "AI code risk signals from deterministic rules, with local LLM confirmation."
+    ],
+    "not_verified": [
+      "Runtime behavior, build output, and target test execution: target code and tests are never executed and dependencies are never installed.",
+      "Cloud infrastructure, CI/CD pipelines, secret managers, and production access.",
+      "Team interviews, key-person retention, engineering process, and delivery metrics.",
+      "License and IP provenance, SBOM, and third-party vulnerability scanning.",
+      "Customer data, contracts, and claims made in the data room."
+    ],
+    "evidence": {
+      "static_rules": 31,
+      "llm_confirmed": 2,
+      "llm_inferred": 0,
+      "high_confidence": 32
+    },
+    "disclaimer": "Automated read-only code review, not legal, financial, or tax advice. Cost and timeline ranges are planning estimates based on observed code and the stated rate assumptions. Use this report with management interviews, a data-room review, and legal counsel."
+  },
+  "findings": [
+    {
+      "id": "VETRA-0001",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.99,
+      "source": "llm_confirmed",
+      "title": "Function exceeds complexity threshold (24)",
+      "description": "`_from_text` is too complex (24 > 15) (ruff C901).",
+      "impact": "Functions above cyclomatic complexity 15 contain too many independent branches to verify by inspection.",
+      "remediation": "Refactor function to reduce complexity",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/parsers.py",
+          "line_start": 637,
+          "line_end": 637,
+          "snippet": "def _from_text(raw: str, source_path: str) -> Invoice:",
+          "rule_id": "MAINT-COMPLEXITY"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0002",
+      "category": "security",
+      "severity": "medium",
+      "confidence": 0.91,
+      "source": "llm_confirmed",
+      "title": "Possible SQL injection vector through string-based query construction",
+      "description": "Possible SQL injection vector through string-based query construction (ruff S608).",
+      "impact": "Static analysis flagged this construct as a source of defects or maintenance cost.",
+      "remediation": "Use parameterized queries or ORM",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/workbench_store.py",
+          "line_start": 295,
+          "line_end": 295,
+          "snippet": "                f\"UPDATE workbench_invoices SET {', '.join(sets)} WHERE id = ?\",",
+          "rule_id": "SEC-S608"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0003",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.96,
+      "source": "deterministic",
+      "title": "Function exceeds complexity threshold (22)",
+      "description": "`check_availability` is too complex (22 > 15) (ruff C901).",
+      "impact": "Functions above cyclomatic complexity 15 contain too many independent branches to verify by inspection.",
+      "remediation": "Break the function into smaller helpers that each handle one branch or responsibility.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/sqlite_inventory.py",
+          "line_start": 152,
+          "line_end": 152,
+          "snippet": "    def check_availability(",
+          "rule_id": "MAINT-COMPLEXITY"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0004",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.96,
+      "source": "deterministic",
+      "title": "Function exceeds complexity threshold (16)",
+      "description": "`process_one` is too complex (16 > 15) (ruff C901).",
+      "impact": "Functions above cyclomatic complexity 15 contain too many independent branches to verify by inspection.",
+      "remediation": "Break the function into smaller helpers that each handle one branch or responsibility.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/agents/workers.py",
+          "line_start": 356,
+          "line_end": 356,
+          "snippet": "    def process_one(self) -> bool:",
+          "rule_id": "MAINT-COMPLEXITY"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0005",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.96,
+      "source": "deterministic",
+      "title": "Function exceeds complexity threshold (25)",
+      "description": "`resolve` is too complex (25 > 15) (ruff C901).",
+      "impact": "Functions above cyclomatic complexity 15 contain too many independent branches to verify by inspection.",
+      "remediation": "Break the function into smaller helpers that each handle one branch or responsibility.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/policy/sku_resolve.py",
+          "line_start": 110,
+          "line_end": 110,
+          "snippet": "    def resolve(self, raw: str) -> CatalogMatch:",
+          "rule_id": "MAINT-COMPLEXITY"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0006",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.96,
+      "source": "deterministic",
+      "title": "Function exceeds complexity threshold (22)",
+      "description": "`_run_one` is too complex (22 > 15) (ruff C901).",
+      "impact": "Functions above cyclomatic complexity 15 contain too many independent branches to verify by inspection.",
+      "remediation": "Break the function into smaller helpers that each handle one branch or responsibility.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/sim/runner.py",
+          "line_start": 232,
+          "line_end": 232,
+          "snippet": "def _run_one(svc: WorkbenchService, data_dir: Path, spec: CaseSpec) -> CaseResult:",
+          "rule_id": "MAINT-COMPLEXITY"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0007",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.96,
+      "source": "deterministic",
+      "title": "Function exceeds complexity threshold (22)",
+      "description": "`build_specs` is too complex (22 > 15) (ruff C901).",
+      "impact": "Functions above cyclomatic complexity 15 contain too many independent branches to verify by inspection.",
+      "remediation": "Break the function into smaller helpers that each handle one branch or responsibility.",
+      "evidence": [
+        {
+          "file_path": "scripts/generate_corpus.py",
+          "line_start": 238,
+          "line_end": 238,
+          "snippet": "def build_specs() -> list[Spec]:",
+          "rule_id": "MAINT-COMPLEXITY"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0008",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "Deeply nested control flow in 'check_availability' (depth 7)",
+      "description": "Control flow inside 'check_availability' reaches nesting depth 7.",
+      "impact": "Deep nesting increases cognitive load and hides edge cases.",
+      "remediation": "Use guard clauses with early returns and extract inner loops into helpers.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/sqlite_inventory.py",
+          "line_start": 152,
+          "line_end": 244,
+          "snippet": "    def check_availability(\n        self,\n        items: Sequence[LineItem],\n        *,\n        prior_items: Sequence[LineItem] | None = None,\n    ) -> list[str]:\n        \"\"\"Return issue codes for inventory and master-data problems.\n\n        Parameters\n        ----------\n... (2 more lines)",
+          "rule_id": "MAINT-DEEP-NESTING"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0009",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "Deeply nested control flow in '_summarize' (depth 8)",
+      "description": "Control flow inside '_summarize' reaches nesting depth 8.",
+      "impact": "Deep nesting increases cognitive load and hides edge cases.",
+      "remediation": "Use guard clauses with early returns and extract inner loops into helpers.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/orchestration/pipeline.py",
+          "line_start": 499,
+          "line_end": 544,
+          "snippet": "    def _summarize(self, path: Path, correlation_id: str) -> PipelineResult:\n        events = [e for e in self.events.read_all() if e.get(\"correlation_id\") == correlation_id]\n        invoice_id = _business_invoice_id(events, fallback=path.stem)\n        status = \"unknown\"\n        issues: tuple[str, ...] = ()\n        reason = \"\"\n        for event in events:\n            et = event.get(\"event_type\")\n            payload = event.get(\"payload\") or {}\n            if et == \"InvoiceRejected\":\n... (2 more lines)",
+          "rule_id": "MAINT-DEEP-NESTING"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0010",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "Long function 'build_specs' (358 lines)",
+      "description": "The function spans 358 lines with cyclomatic complexity 26.",
+      "impact": "Long functions combine multiple decisions and are hard to review and test.",
+      "remediation": "Extract cohesive blocks into smaller functions with single responsibilities.",
+      "evidence": [
+        {
+          "file_path": "scripts/generate_corpus.py",
+          "line_start": 238,
+          "line_end": 595,
+          "snippet": "def build_specs() -> list[Spec]:\n    \"\"\"Build exactly 79 new invoice specs (stems invoice_1100+).\"\"\"\n    specs: list[Spec] = []\n    n = 1100\n\n    def next_stem() -> str:\n        nonlocal n\n        stem = f\"invoice_{n}\"\n        n += 1\n        return stem\n\n    vendors = [\n... (2 more lines)",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0011",
+      "category": "security",
+      "severity": "medium",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "Possible SQL injection vector through string-based query construction",
+      "description": "Possible SQL injection vector through string-based query construction (ruff S608).",
+      "impact": "Static analysis flagged this construct as a source of defects or maintenance cost.",
+      "remediation": "Review the flagged line and apply the static analyzer recommendation.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/workbench_store.py",
+          "line_start": 309,
+          "line_end": 313,
+          "snippet": "                f\"\"\"\n                SELECT * FROM workbench_invoices\n                WHERE status IN ({placeholders})\n                ORDER BY created_at ASC\n                \"\"\",",
+          "rule_id": "SEC-S608"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0012",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "Long function '_from_text' (165 lines)",
+      "description": "The function spans 165 lines with cyclomatic complexity 41.",
+      "impact": "Long functions combine multiple decisions and are hard to review and test.",
+      "remediation": "Extract cohesive blocks into smaller functions with single responsibilities.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/parsers.py",
+          "line_start": 637,
+          "line_end": 801,
+          "snippet": "def _from_text(raw: str, source_path: str) -> Invoice:\n    invoice_id = (\n        # Require a digit so the word \"Invoice\" itself never matches as an id.\n        _find(\n            r\"Invoice\\s*(?:Number|#|Num)?\\s*[:#]?\\s*(INV-?\\d+[A-Z0-9]*|\\d{3,})\",\n            raw,\n        )\n        or _find(r\"INV\\s*NO\\s*[:#]?\\s*(INV[-\\s]?\\d+|\\d{3,})\", raw)\n        or _find(r\"Inv\\s*#\\s*[:#]?\\s*(\\d+)\", raw)\n        or Path(source_path).stem\n    )\n    invoice_id = normalize_invoice_id(str(invoice_id), fallback=Path(source_path).stem)\n... (2 more lines)",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0013",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "Long function 'process_one' (160 lines)",
+      "description": "The function spans 160 lines with cyclomatic complexity 22.",
+      "impact": "Long functions combine multiple decisions and are hard to review and test.",
+      "remediation": "Extract cohesive blocks into smaller functions with single responsibilities.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/agents/workers.py",
+          "line_start": 356,
+          "line_end": 515,
+          "snippet": "    def process_one(self) -> bool:\n        \"\"\"Approve or reject one invoice and attach a permit when approved.\n\n        Returns\n        -------\n        bool\n            True if a message was claimed. False if idle.\n        \"\"\"\n        msg = self.queue.dequeue(StageName.APPROVAL)\n        if msg is None:\n            return False\n        started = time.perf_counter()\n... (2 more lines)",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0014",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "Long function 'resolve' (141 lines)",
+      "description": "The function spans 141 lines with cyclomatic complexity 40.",
+      "impact": "Long functions combine multiple decisions and are hard to review and test.",
+      "remediation": "Extract cohesive blocks into smaller functions with single responsibilities.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/policy/sku_resolve.py",
+          "line_start": 110,
+          "line_end": 250,
+          "snippet": "    def resolve(self, raw: str) -> CatalogMatch:\n        \"\"\"Resolve one extracted SKU.\n\n        Parameters\n        ----------\n        raw : str\n            Extracted line SKU / description fragment.\n\n        Returns\n        -------\n        CatalogMatch\n            Resolved code (may equal ``raw``) and confidence tier.\n... (2 more lines)",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0015",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "Long function 'pay' (173 lines)",
+      "description": "The function spans 173 lines with cyclomatic complexity 17.",
+      "impact": "Long functions combine multiple decisions and are hard to review and test.",
+      "remediation": "Extract cohesive blocks into smaller functions with single responsibilities.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/saga/payment_saga.py",
+          "line_start": 137,
+          "line_end": 309,
+          "snippet": "    def pay(\n        self,\n        *,\n        invoice_id: str,\n        vendor: str,\n        amount: Decimal,\n        correlation_id: str,\n        idempotency_key: str | None = None,\n        items: Sequence[LineItem] = (),\n        source_stem: str = \"\",\n    ) -> PaymentResult:\n        \"\"\"Pay one invoice through the gateway and optional stock draw.\n... (2 more lines)",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0016",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "Long function '_run_one' (181 lines)",
+      "description": "The function spans 181 lines with cyclomatic complexity 52.",
+      "impact": "Long functions combine multiple decisions and are hard to review and test.",
+      "remediation": "Extract cohesive blocks into smaller functions with single responsibilities.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/sim/runner.py",
+          "line_start": 232,
+          "line_end": 412,
+          "snippet": "def _run_one(svc: WorkbenchService, data_dir: Path, spec: CaseSpec) -> CaseResult:\n    files = resolve_files(data_dir, spec.files)\n    file_names = [p.name for p in files] if files else list(spec.files)\n    expected = _expected_label(spec)\n\n    try:\n        if spec.mode == \"auto_complete\":\n            if not files:\n                return _result(\n                    spec, file_names, expected, \"missing_file\", False, \"Corpus file missing\"\n                )\n            rec = svc.ingest_file(files[0])\n... (2 more lines)",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0017",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "Long function 'build_dashboard' (173 lines)",
+      "description": "The function spans 173 lines with cyclomatic complexity 51.",
+      "impact": "Long functions combine multiple decisions and are hard to review and test.",
+      "remediation": "Extract cohesive blocks into smaller functions with single responsibilities.",
+      "evidence": [
+        {
+          "file_path": "web/analytics.py",
+          "line_start": 67,
+          "line_end": 239,
+          "snippet": "def build_dashboard(rows: list[WorkbenchRecord]) -> dict[str, Any]:\n    \"\"\"Full home-dashboard payload.\"\"\"\n    open_rows = [r for r in rows if r.status not in {\"paid\", \"rejected\"}]\n    exceptions = [r for r in open_rows if is_exception(r)]\n    vp = [r for r in open_rows if r.status == \"awaiting_vp\" or r.escalated or r.high_value]\n    paid = [r for r in rows if r.status == \"paid\"]\n    rejected = [r for r in rows if r.status == \"rejected\"]\n    clear_ready = [r for r in open_rows if not is_exception(r) and r.id not in {v.id for v in vp}]\n\n    funnel = [\n        {\"key\": \"captured\", \"label\": \"1 Captured\", \"count\": len(rows), \"href\": \"/capture\"},\n        {\n... (2 more lines)",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0018",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function '<anonymous>' (225 lines)",
+      "description": "Function '<anonymous>' spans 225 lines with cyclomatic complexity 12.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "web/static/dashboard.js",
+          "line_start": 2,
+          "line_end": 226,
+          "snippet": "(function () {\n  const el = document.getElementById(\"dash-data\");\n  if (!el || typeof Chart === \"undefined\") return;\n\n  let data;\n  try {\n    data = JSON.parse(el.textContent);\n  } catch (_) {\n    return;\n  }",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0019",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code block (8 lines repeated)",
+      "description": "This 8-line block is duplicated at invoice_automation/ports/contracts.py:119-126.",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/event_log.py",
+          "line_start": 18,
+          "line_end": 25,
+          "snippet": "    def emit(\n        self,\n        event_type: str,\n        correlation_id: str,\n        invoice_id: str,\n        payload: dict[str, Any] | None = None,\n        stage: str | None = None,\n    ) -> None:",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0020",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code block (13 lines repeated)",
+      "description": "This 13-line block is duplicated at invoice_automation/adapters/sqlite_inventory.py:295-307.",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/sqlite_inventory.py",
+          "line_start": 258,
+          "line_end": 270,
+          "snippet": "        \"\"\"\n        qty_by_sku: dict[str, int] = {}\n        for item in items:\n            if item.quantity <= 0:\n                continue\n            qty_by_sku[item.sku] = qty_by_sku.get(item.sku, 0) + item.quantity\n\n        with connect(self.db_path) as conn:\n... (6 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0021",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code block (13 lines repeated)",
+      "description": "This 13-line block is duplicated at invoice_automation/policy/engine.py:264-276.",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/agents/serialization.py",
+          "line_start": 14,
+          "line_end": 26,
+          "snippet": "        \"invoice_id\": invoice.invoice_id,\n        \"vendor\": invoice.vendor,\n        \"amount\": str(invoice.amount),\n        \"due_date\": invoice.due_date.isoformat() if invoice.due_date else None,\n        \"items\": [\n            {\n                \"sku\": i.sku,\n                \"quantity\": i.quantity,\n... (6 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0022",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (3 repeated blocks in file)",
+      "description": "This module contains 3 duplicated blocks (largest 10 lines repeated at invoice_automation/saga/payment_saga.py:644-653).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/saga/payment_saga.py",
+          "line_start": 569,
+          "line_end": 578,
+          "snippet": "        \"\"\"\n        with connect(self.db_path) as conn:\n            row = conn.execute(\n                \"SELECT * FROM payment_intent WHERE invoice_id = ?\",\n                (invoice_id,),\n            ).fetchone()\n            if row is None:\n                raise PaymentError(f\"no payment intent for {invoice_id}\")\n... (3 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0023",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code block (11 lines repeated)",
+      "description": "This 11-line block is duplicated at scripts/run_stateful_ledger_live_grok.py:21-31.",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "scripts/run_cli_vp_live_check.py",
+          "line_start": 4,
+          "line_end": 14,
+          "snippet": "from __future__ import annotations\n\nimport json\nimport os\nimport sys\nimport tempfile\nimport time\nfrom pathlib import Path\n... (4 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0024",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (36 repeated blocks in file)",
+      "description": "This module contains 36 duplicated blocks (largest 14 lines repeated at tests/test_uat_scenarios.py:487-500).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "scripts/run_uat_live_grok.py",
+          "line_start": 465,
+          "line_end": 478,
+          "snippet": "        \"\"\"\nInvoice Number: INV-9404\nVendor: MultiLine Co\nItem: WidgetA\nQty: 15\nUnit Price: $250\nItem: WidgetB\nQty: 12\n... (7 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0025",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (3 repeated blocks in file)",
+      "description": "This module contains 3 duplicated blocks (largest 10 lines repeated at web/static/dashboard.js:97-106).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "web/static/dashboard.js",
+          "line_start": 51,
+          "line_end": 60,
+          "snippet": "          },\n        ],\n      },\n      options: {\n        indexAxis: \"y\",\n        responsive: true,\n        maintainAspectRatio: false,\n        scales: {\n... (3 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0026",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code block (18 lines repeated)",
+      "description": "This 18-line block is duplicated at web/static/sim_lab.js:85-102.",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "web/static/sim_lab.js",
+          "line_start": 43,
+          "line_end": 60,
+          "snippet": "            borderRadius: 3,\n            barPercentage: 0.65,\n          },\n        ],\n      },\n      options: {\n        indexAxis: \"y\",\n        responsive: true,\n... (11 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0027",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.9,
+      "source": "deterministic",
+      "title": "Function 'upsert_from_draft' takes 9 parameters",
+      "description": "The function signature has 9 parameters, which exceeds the recommended limit of 8.",
+      "impact": "Long parameter lists signal mixed responsibilities and make call sites error-prone.",
+      "remediation": "Group related parameters into a dataclass or Pydantic model.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/workbench_store.py",
+          "line_start": 161,
+          "line_end": 166,
+          "snippet": "    def upsert_from_draft(\n        self,\n        *,\n        correlation_id: str,\n        source_path: str,",
+          "rule_id": "MAINT-MANY-PARAMS"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0028",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.9,
+      "source": "deterministic",
+      "title": "Function 'with_updates' takes 10 parameters",
+      "description": "The function signature has 10 parameters, which exceeds the recommended limit of 8.",
+      "impact": "Long parameter lists signal mixed responsibilities and make call sites error-prone.",
+      "remediation": "Group related parameters into a dataclass or Pydantic model.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/domain/models.py",
+          "line_start": 135,
+          "line_end": 140,
+          "snippet": "    def with_updates(\n        self,\n        *,\n        status: InvoiceStatus | None = None,\n        issues: tuple[str, ...] | None = None,",
+          "rule_id": "MAINT-MANY-PARAMS"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0029",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.9,
+      "source": "deterministic",
+      "title": "Function '__init__' takes 10 parameters",
+      "description": "The function signature has 10 parameters, which exceeds the recommended limit of 8.",
+      "impact": "Long parameter lists signal mixed responsibilities and make call sites error-prone.",
+      "remediation": "Group related parameters into a dataclass or Pydantic model.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/orchestration/pipeline.py",
+          "line_start": 136,
+          "line_end": 141,
+          "snippet": "    def __init__(\n        self,\n        *,\n        work_dir: str | Path = \".galatiq_runtime\",\n        use_grok: bool = False,",
+          "rule_id": "MAINT-MANY-PARAMS"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0030",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.9,
+      "source": "deterministic",
+      "title": "Function '_finalize_success' takes 13 parameters",
+      "description": "The function signature has 13 parameters, which exceeds the recommended limit of 8.",
+      "impact": "Long parameter lists signal mixed responsibilities and make call sites error-prone.",
+      "remediation": "Group related parameters into a dataclass or Pydantic model.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/saga/payment_saga.py",
+          "line_start": 409,
+          "line_end": 414,
+          "snippet": "    def _finalize_success(\n        self,\n        invoice_id: str,\n        correlation_id: str,\n        result: PaymentResult,",
+          "rule_id": "MAINT-MANY-PARAMS"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0031",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.9,
+      "source": "deterministic",
+      "title": "Function '_list_page' takes 10 parameters",
+      "description": "The function signature has 10 parameters, which exceeds the recommended limit of 8.",
+      "impact": "Long parameter lists signal mixed responsibilities and make call sites error-prone.",
+      "remediation": "Group related parameters into a dataclass or Pydantic model.",
+      "evidence": [
+        {
+          "file_path": "web/app.py",
+          "line_start": 319,
+          "line_end": 324,
+          "snippet": "def _list_page(\n    request: Request,\n    *,\n    nav: str,\n    page_title: str,",
+          "rule_id": "MAINT-MANY-PARAMS"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0032",
+      "category": "security",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "Using `xml` to parse untrusted data is known to be vulnerable to XML attacks; use `defusedxml` equivalents",
+      "description": "Using `xml` to parse untrusted data is known to be vulnerable to XML attacks; use `defusedxml` equivalents (ruff S314).",
+      "impact": "Static analysis flagged this construct as a source of defects or maintenance cost.",
+      "remediation": "Review the flagged line and apply the static analyzer recommendation.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/parsers.py",
+          "line_start": 537,
+          "line_end": 537,
+          "snippet": "        root = ET.fromstring(raw)",
+          "rule_id": "SEC-S314"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0033",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.6,
+      "source": "deterministic",
+      "title": "Very low maintainability index (8/100)",
+      "description": "Radon maintainability index for this module is 8.2. Vetra flags modules below 10.",
+      "impact": "Modules with very low maintainability indexes are dominated by complex code and resist safe change.",
+      "remediation": "Split complex functions and reduce nesting and branch density in this module.",
+      "evidence": [
+        {
+          "file_path": "invoice_automation/adapters/parsers.py",
+          "line_start": 1,
+          "line_end": 12,
+          "snippet": "\"\"\"Deterministic multi-format invoice parsers for offline and CI paths.\n\nNotes\n-----\nPrefer an explicit TOTAL. When TOTAL is missing, use SUBTOTAL, then the\nsum of priced line items (qty \u00d7 unit_price). Fail only when no amount can\nbe resolved. Do not coerce garbage strings to zero.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport csv",
+          "rule_id": "MAINT-LOW-MI"
+        }
+      ],
+      "blast_radius": 1
+    }
+  ],
+  "hotspots": [
+    {
+      "file_path": "scripts/run_uat_live_grok.py",
+      "churn": 4,
+      "complexity": 18.8,
+      "health": 100,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "invoice_automation/adapters/parsers.py",
+      "churn": 7,
+      "complexity": 12.4,
+      "health": 97,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "invoice_automation/sim/runner.py",
+      "churn": 2,
+      "complexity": 14.2,
+      "health": 96,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "web/analytics.py",
+      "churn": 1,
+      "complexity": 15.5,
+      "health": 99,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "invoice_automation/policy/sku_resolve.py",
+      "churn": 5,
+      "complexity": 11.2,
+      "health": 96,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "invoice_automation/adapters/sqlite_inventory.py",
+      "churn": 8,
+      "complexity": 6.2,
+      "health": 89,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "invoice_automation/agents/workers.py",
+      "churn": 11,
+      "complexity": 6.2,
+      "health": 97,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "invoice_automation/policy/vendor_risk.py",
+      "churn": 1,
+      "complexity": 13,
+      "health": 100,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "invoice_automation/orchestration/pipeline.py",
+      "churn": 10,
+      "complexity": 6,
+      "health": 97,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "scripts/run_cli_vp_live_check.py",
+      "churn": 2,
+      "complexity": 11.5,
+      "health": 99,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "invoice_automation/adapters/llm_stub.py",
+      "churn": 6,
+      "complexity": 8.7,
+      "health": 100,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "invoice_automation/adapters/llm_grok.py",
+      "churn": 10,
+      "complexity": 4.9,
+      "health": 100,
+      "owner": "Rinnegan27"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "web/app.py",
+        "label": "app.py",
+        "kind": "module",
+        "risk": "low",
+        "x": -2.5,
+        "y": 2.1
+      },
+      {
+        "id": "invoice_automation/__init__.py",
+        "label": "invoice_auto\u2026py",
+        "kind": "module",
+        "risk": "low",
+        "x": -2.5,
+        "y": 0.7
+      },
+      {
+        "id": "invoice_automation/auth/__init__.py",
+        "label": "auth/__init__.py",
+        "kind": "module",
+        "risk": "low",
+        "x": -2.5,
+        "y": -0.7
+      },
+      {
+        "id": "web/__init__.py",
+        "label": "web/__init__.py",
+        "kind": "module",
+        "risk": "low",
+        "x": -2.5,
+        "y": -2.1
+      },
+      {
+        "id": "invoice_automation/adapters/sqlite_inventory.py",
+        "label": "sqlite_inven\u2026py",
+        "kind": "database",
+        "risk": "low",
+        "x": 1.54,
+        "y": 2.1
+      },
+      {
+        "id": "invoice_automation/adapters/workbench_store.py",
+        "label": "workbench_store.py",
+        "kind": "module",
+        "risk": "medium",
+        "x": 1.54,
+        "y": 1.05
+      },
+      {
+        "id": "scripts/generate_corpus.py",
+        "label": "generate_corpus.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 1.54,
+        "y": 0
+      },
+      {
+        "id": "invoice_automation/adapters/parsers.py",
+        "label": "parsers.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 1.54,
+        "y": -1.05
+      },
+      {
+        "id": "invoice_automation/agents/workers.py",
+        "label": "workers.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 1.54,
+        "y": -2.1
+      },
+      {
+        "id": "invoice_automation/orchestration/pipeline.py",
+        "label": "pipeline.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": 1.7
+      },
+      {
+        "id": "invoice_automation/policy/sku_resolve.py",
+        "label": "sku_resolve.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": 0.65
+      },
+      {
+        "id": "invoice_automation/sim/runner.py",
+        "label": "runner.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": -0.4
+      },
+      {
+        "id": "invoice_automation/saga/payment_saga.py",
+        "label": "payment_saga.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": -1.45
+      },
+      {
+        "id": "invoice_automation/agents/serialization.py",
+        "label": "serialization.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": -2.35
+      },
+      {
+        "id": "scripts/run_cli_vp_live_check.py",
+        "label": "run_cli_vp_l\u2026py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.82,
+        "y": 2.1
+      },
+      {
+        "id": "scripts/run_uat_live_grok.py",
+        "label": "run_uat_live\u2026py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.82,
+        "y": 1.05
+      },
+      {
+        "id": "web/analytics.py",
+        "label": "analytics.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.82,
+        "y": 0
+      },
+      {
+        "id": "invoice_automation/adapters/llm_grok.py",
+        "label": "llm_grok.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.82,
+        "y": -1.05
+      },
+      {
+        "id": "invoice_automation/adapters/llm_stub.py",
+        "label": "llm_stub.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.82,
+        "y": -2.1
+      },
+      {
+        "id": "invoice_automation/adapters/outbox_publisher.py",
+        "label": "outbox_publi\u2026py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.9,
+        "y": 1.7
+      },
+      {
+        "id": "invoice_automation/adapters/payment_mock.py",
+        "label": "payment_mock.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.9,
+        "y": 0.65
+      },
+      {
+        "id": "invoice_automation/adapters/pdf_text.py",
+        "label": "pdf_text.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.9,
+        "y": -0.4
+      },
+      {
+        "id": "invoice_automation/adapters/sqlite_queue.py",
+        "label": "sqlite_queue.py",
+        "kind": "database",
+        "risk": "low",
+        "x": 2.9,
+        "y": -1.45
+      },
+      {
+        "id": "invoice_automation/auth/oidc_mock.py",
+        "label": "oidc_mock.py",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.9,
+        "y": -2.35
+      }
+    ],
+    "edges": [
+      {
+        "source": "invoice_automation/adapters/llm_grok.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/adapters/llm_stub.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/adapters/outbox_publisher.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/adapters/parsers.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/adapters/payment_mock.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/adapters/pdf_text.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/adapters/sqlite_inventory.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/adapters/sqlite_queue.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/adapters/workbench_store.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/agents/serialization.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/agents/workers.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/auth/__init__.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/auth/oidc_mock.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/orchestration/pipeline.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/policy/sku_resolve.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/saga/payment_saga.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "invoice_automation/sim/runner.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "scripts/run_cli_vp_live_check.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "scripts/run_uat_live_grok.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "web/analytics.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "web/app.py",
+        "target": "invoice_automation/__init__.py",
+        "kind": "imports"
+      },
+      {
+        "source": "web/app.py",
+        "target": "web/__init__.py",
+        "kind": "imports"
+      }
+    ]
+  },
+  "methodology": {
+    "tools": [
+      "python-ast (Vetra rules)",
+      "tree-sitter (JS/TS/JSX/TSX Vetra rules)",
+      "secrets-entropy (Vetra secret scanner)",
+      "token-clone (8-line shingle clone detector)",
+      "dependency-graph (Tarjan SCC cycle detector)",
+      "ruff (F, B, E722, C901, security S rules)",
+      "radon (cyclomatic complexity, maintainability index)",
+      "LlamaIndex VectorStoreIndex + SimpleKeywordTableIndex (390 code chunks)",
+      "Ollama / qwen2.5-coder:3b via LlamaIndex"
+    ],
+    "agents": [
+      "Security & AI Slop Specialist",
+      "Reliability Specialist",
+      "Architecture & Maintainability Specialist"
+    ],
+    "coverage": [
+      "Languages: javascript (2 files), python (105 files).",
+      "Git history: available (100-commit window)",
+      "Files with test references: 41 of 65 non-test files.",
+      "LLM review: 2 agent calls on qwen2.5-coder:3b; 2 findings confirmed, 0 new LLM findings after grounding."
+    ],
+    "limitations": [
+      "Coverage 63.1% is a static module-reference estimate. Target code and tests are never executed.",
+      "LLM agents confirmed static findings and wrote the summary. Open-ended LLM discovery is off by default to avoid false positives on small local models. Set VETRA_LLM_DISCOVERY_ENABLED=true to enable it for larger models.",
+      "JS/TS analysis uses tree-sitter AST rules and manifests. A type-checker (tsc) is not run to keep scans read-only and dependency-free."
+    ]
+  }
+}

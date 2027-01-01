@@ -1,0 +1,1970 @@
+{
+  "report_schema_version": "1.2",
+  "scan": {
+    "scan_id": "8fecff6f-e5af-4b50-ba71-a7f43b95a4de",
+    "source_type": "github",
+    "repository": "github.com/Rinnegan27/ClearLedger",
+    "commit_sha": "92b429042d0f",
+    "scanned_at": "2027-01-01T23:39:35.687252Z",
+    "duration_seconds": 61,
+    "files_scanned": 142,
+    "lines_scanned": 21939
+  },
+  "scores": {
+    "health": 72,
+    "slop": 18,
+    "technical_debt_hours": 30.8,
+    "duplication_pct": 10.71,
+    "coverage_pct": 6.5,
+    "categories": [
+      {
+        "category": "security",
+        "score": 100,
+        "findings": 0
+      },
+      {
+        "category": "reliability",
+        "score": 99,
+        "findings": 1
+      },
+      {
+        "category": "maintainability",
+        "score": 73,
+        "findings": 37
+      },
+      {
+        "category": "architecture",
+        "score": 100,
+        "findings": 0
+      },
+      {
+        "category": "ai_slop",
+        "score": 82,
+        "findings": 8
+      },
+      {
+        "category": "hygiene",
+        "score": 99,
+        "findings": 18
+      }
+    ]
+  },
+  "ratings": [
+    {
+      "area": "Security",
+      "grade": "A",
+      "value": "0 findings"
+    },
+    {
+      "area": "Reliability",
+      "grade": "A",
+      "value": "1 bug risks"
+    },
+    {
+      "area": "Maintainability",
+      "grade": "B",
+      "value": "30.8h debt"
+    },
+    {
+      "area": "AI code",
+      "grade": "B",
+      "value": "18/100 risk (8 signals)"
+    }
+  ],
+  "quality_gate": [
+    {
+      "name": "No critical security issue",
+      "status": "pass",
+      "actual": "0 critical",
+      "target": "0"
+    },
+    {
+      "name": "No undefined names or syntax errors",
+      "status": "pass",
+      "actual": "0 defects",
+      "target": "0"
+    },
+    {
+      "name": "Maintainability rating >= B",
+      "status": "pass",
+      "actual": "B",
+      "target": "B"
+    },
+    {
+      "name": "Duplication < 5%",
+      "status": "fail",
+      "actual": "10.71%",
+      "target": "< 5%"
+    },
+    {
+      "name": "Module test coverage estimate >= 60%",
+      "status": "fail",
+      "actual": "6%",
+      "target": ">= 60%"
+    }
+  ],
+  "summary": {
+    "executive_summary": "The audit highlights several maintainability issues, including long functions and duplicated code, which need immediate attention. Overall health is 72/100, and AI code risk is low at 18/100.",
+    "key_risks": [
+      "Maintainability issues",
+      "Long functions and duplicated code",
+      "Error-handling and bug risks"
+    ],
+    "fix_first": [
+      "Refactor long functions to improve maintainability",
+      "Address duplicated code to enhance code quality"
+    ]
+  },
+  "deal_readiness": {
+    "verdict": "remediate_before_close",
+    "risk_level": "elevated",
+    "risk_score": 62,
+    "headline": "Remediate before close. Health is 72/100; budget 31\u201362 engineering hours and resolve, price, or escrow the red flags below.",
+    "cost_estimate": {
+      "effort_hours_low": 30.8,
+      "effort_hours_high": 61.6,
+      "cost_low_usd": 2900,
+      "cost_high_usd": 9900,
+      "timeline_weeks_low": 2,
+      "timeline_weeks_high": 3,
+      "rate_low_usd_per_hour": 95,
+      "rate_high_usd_per_hour": 160,
+      "basis": "Planning range: 30.8\u201361.6 engineering hours at $95\u2013$160/hour blended senior engineering cost. The high end covers testing, review, and integration overhead. Not a vendor quote."
+    },
+    "red_flags": [
+      {
+        "title": "Code duplication is 10.71% (target < 5%)",
+        "severity": "medium",
+        "category": "maintainability",
+        "treatment": "Price adjustment or 100-day plan",
+        "reference": "Quality gate: Duplication < 5%",
+        "why": "Duplicated logic raises the cost and risk of every change and usually points to copy-paste development."
+      },
+      {
+        "title": "Static test coverage estimate is 6% (target >= 60%)",
+        "severity": "medium",
+        "category": "reliability",
+        "treatment": "Price adjustment or 100-day plan",
+        "reference": "Quality gate: Module test coverage estimate >= 60%",
+        "why": "Low test coverage makes refactoring and integration risky because regressions are hard to detect."
+      },
+      {
+        "title": "Long function 'AlertsPage' (436 lines)",
+        "severity": "medium",
+        "category": "maintainability",
+        "treatment": "Price adjustment or 100-day plan",
+        "reference": "app/dashboard/alerts/page.tsx:26",
+        "why": "Function is too long, consider refactoring"
+      },
+      {
+        "title": "Empty catch block swallows errors",
+        "severity": "medium",
+        "category": "reliability",
+        "treatment": "Escrow or holdback",
+        "reference": "app/api/calls/route.ts:93",
+        "why": "Data loss, potential security issues"
+      },
+      {
+        "title": "Package 'dotenv' is imported but not in package.json",
+        "severity": "medium",
+        "category": "ai_slop",
+        "treatment": "Reps and warranties / escrow",
+        "reference": "prisma.config.ts:4",
+        "why": "Potential security risk if environment variables are not properly managed"
+      }
+    ],
+    "plan_100_days": [
+      {
+        "phase": "Days 0\u201330",
+        "focus": "Stabilize security and reliability",
+        "actions": [
+          "Add error handling or logging (app/api/calls/route.ts:93)",
+          "Add regression tests that reproduce each fixed error or security path."
+        ]
+      },
+      {
+        "phase": "Days 31\u201360",
+        "focus": "Reduce structural and maintainability risk",
+        "actions": [
+          "Split the function into smaller, more manageable parts (app/dashboard/alerts/page.tsx:26)",
+          "Extract the shared logic into a reusable function or module and call it from both locations. (app/auth/signup/page.tsx:116)",
+          "Add 'dotenv' to package.json dependencies (prisma.config.ts:4)"
+        ]
+      },
+      {
+        "phase": "Days 61\u2013100",
+        "focus": "Raise coverage and prevent regressions",
+        "actions": [
+          "Bring code duplication from 10.71% below the 5% gate.",
+          "Raise test reference coverage from 6% to at least 60% on the highest-risk modules.",
+          "Add the quality gate to CI so new critical or high findings cannot merge unnoticed.",
+          "Re-run Vetra after remediation and compare health, AI code risk, and gate results with this baseline."
+        ]
+      }
+    ],
+    "verified": [
+      "Static AST and rule analysis of 142 source files (18,032 code lines).",
+      "64 reportable findings (0 critical, 0 high, 21 medium, 43 low) with file and line evidence.",
+      "Import usage compared with package manifests; test references counted across test files.",
+      "Git churn from up to 100 commits.",
+      "AI code risk signals from deterministic rules, with local LLM confirmation."
+    ],
+    "not_verified": [
+      "Runtime behavior, build output, and target test execution: target code and tests are never executed and dependencies are never installed.",
+      "Cloud infrastructure, CI/CD pipelines, secret managers, and production access.",
+      "Team interviews, key-person retention, engineering process, and delivery metrics.",
+      "License and IP provenance, SBOM, and third-party vulnerability scanning.",
+      "Customer data, contracts, and claims made in the data room."
+    ],
+    "evidence": {
+      "static_rules": 54,
+      "llm_confirmed": 10,
+      "llm_inferred": 0,
+      "high_confidence": 56
+    },
+    "disclaimer": "Automated read-only code review, not legal, financial, or tax advice. Cost and timeline ranges are planning estimates based on observed code and the stated rate assumptions. Use this report with management interviews, a data-room review, and legal counsel."
+  },
+  "findings": [
+    {
+      "id": "VETRA-0001",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.99,
+      "source": "llm_confirmed",
+      "title": "Long function 'AlertsPage' (436 lines)",
+      "description": "Function 'AlertsPage' spans 436 lines with cyclomatic complexity 17.",
+      "impact": "Function is too long, consider refactoring",
+      "remediation": "Split the function into smaller, more manageable parts",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/alerts/page.tsx",
+          "line_start": 26,
+          "line_end": 461,
+          "snippet": "export default function AlertsPage() {\n  const [activeTab, setActiveTab] = useState<\"thresholds\" | \"anomalies\" | \"history\">(\"thresholds\");\n\n  const { data: thresholds, mutate: mutateThresholds } = useSWR(\n    \"/api/alerts/thresholds\",\n    fetcher\n  );\n  const { data: rules, mutate: mutateRules } = useSWR(\n    \"/api/alerts/anomaly-rules\",\n    fetcher",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0002",
+      "category": "reliability",
+      "severity": "medium",
+      "confidence": 0.9,
+      "source": "llm_confirmed",
+      "title": "Empty catch block swallows errors",
+      "description": "The catch block has no statements. Errors are discarded without logging or recovery.",
+      "impact": "Data loss, potential security issues",
+      "remediation": "Add error handling or logging",
+      "evidence": [
+        {
+          "file_path": "app/api/calls/route.ts",
+          "line_start": 93,
+          "line_end": 95,
+          "snippet": "      } catch (error) {\n        // Ignore JSON parse errors\n      }",
+          "rule_id": "REL-EMPTY-CATCH"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0003",
+      "category": "ai_slop",
+      "severity": "medium",
+      "confidence": 0.83,
+      "source": "llm_confirmed",
+      "title": "Package 'dotenv' is imported but not in package.json",
+      "description": "Module 'dotenv/config' is imported, but package 'dotenv' is not listed in dependencies or devDependencies.",
+      "impact": "Potential security risk if environment variables are not properly managed",
+      "remediation": "Add 'dotenv' to package.json dependencies",
+      "evidence": [
+        {
+          "file_path": "prisma.config.ts",
+          "line_start": 4,
+          "line_end": 4,
+          "snippet": "import \"dotenv/config\";",
+          "rule_id": "SLOP-UNDECLARED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0004",
+      "category": "ai_slop",
+      "severity": "medium",
+      "confidence": 0.83,
+      "source": "llm_confirmed",
+      "title": "Package 'dotenv' is imported but not in package.json",
+      "description": "Module 'dotenv' is imported, but package 'dotenv' is not listed in dependencies or devDependencies.",
+      "impact": "Potential security risk if environment variables are not properly managed",
+      "remediation": "Add 'dotenv' to package.json dependencies",
+      "evidence": [
+        {
+          "file_path": "prisma/create-test-user.ts",
+          "line_start": 3,
+          "line_end": 3,
+          "snippet": "import { config } from \"dotenv\";",
+          "rule_id": "SLOP-UNDECLARED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0005",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'AttributionDashboard' (360 lines)",
+      "description": "Function 'AttributionDashboard' spans 360 lines with cyclomatic complexity 15.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/attribution/page.tsx",
+          "line_start": 61,
+          "line_end": 420,
+          "snippet": "export default function AttributionDashboard() {\n  const [startDate, setStartDate] = useState(() => {\n    const date = new Date();\n    date.setDate(date.getDate() - 30);\n    return date.toISOString().split(\"T\")[0];\n  });\n\n  const [endDate, setEndDate] = useState(() => {\n    return new Date().toISOString().split(\"T\")[0];\n  });",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0006",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'CallsDashboard' (485 lines)",
+      "description": "Function 'CallsDashboard' spans 485 lines with cyclomatic complexity 21.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/calls/page.tsx",
+          "line_start": 36,
+          "line_end": 520,
+          "snippet": "export default function CallsDashboard() {\n  const [startDate, setStartDate] = useState(() => {\n    const date = new Date();\n    date.setDate(date.getDate() - 7); // Last 7 days\n    return date.toISOString().split(\"T\")[0];\n  });\n\n  const [endDate, setEndDate] = useState(() => {\n    return new Date().toISOString().split(\"T\")[0];\n  });",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0007",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'CampaignsPage' (364 lines)",
+      "description": "Function 'CampaignsPage' spans 364 lines with cyclomatic complexity 10.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/campaigns/page.tsx",
+          "line_start": 18,
+          "line_end": 381,
+          "snippet": "export default function CampaignsPage() {\n  const [scores, setScores] = useState<CampaignScore[]>([]);\n  const [loading, setLoading] = useState(true);\n  const [months, setMonths] = useState(1);\n  const [gradeFilter, setGradeFilter] = useState<string>(\"all\");\n\n  const loadScores = async () => {\n    setLoading(true);\n    try {\n      const response = await fetch(`/api/campaigns/scores?months=${months}`);",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0008",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'FunnelDashboard' (432 lines)",
+      "description": "Function 'FunnelDashboard' spans 432 lines with cyclomatic complexity 13.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/funnel/page.tsx",
+          "line_start": 20,
+          "line_end": 451,
+          "snippet": "export default function FunnelDashboard() {\n  const [startDate, setStartDate] = useState(() => {\n    const date = new Date();\n    date.setDate(date.getDate() - 30);\n    return date.toISOString().split(\"T\")[0];\n  });\n\n  const [endDate, setEndDate] = useState(() => {\n    return new Date().toISOString().split(\"T\")[0];\n  });",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0009",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'InsightsPage' (340 lines)",
+      "description": "Function 'InsightsPage' spans 340 lines with cyclomatic complexity 11.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/insights/page.tsx",
+          "line_start": 21,
+          "line_end": 360,
+          "snippet": "export default function InsightsPage() {\n  const [period, setPeriod] = useState<\"weekly\" | \"monthly\">(\"weekly\");\n  const [loading, setLoading] = useState(false);\n  const [report, setReport] = useState<any>(null);\n  const [error, setError] = useState<string | null>(null);\n\n  const generateReport = async (sendEmail: boolean = false) => {\n    setLoading(true);\n    setError(null);\n",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0010",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'BudgetOptimizerDashboard' (474 lines)",
+      "description": "Function 'BudgetOptimizerDashboard' spans 474 lines with cyclomatic complexity 16.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/optimizer/page.tsx",
+          "line_start": 20,
+          "line_end": 493,
+          "snippet": "export default function BudgetOptimizerDashboard() {\n  const [totalBudget, setTotalBudget] = useState(10000);\n  const [minPerChannel, setMinPerChannel] = useState(500);\n  const [maxPerChannel, setMaxPerChannel] = useState(5000);\n  const [isOptimizing, setIsOptimizing] = useState(false);\n  const [optimizedAllocations, setOptimizedAllocations] = useState<any[]>([]);\n  const [manualAllocations, setManualAllocations] = useState<\n    Record<string, number>\n  >({});\n",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0011",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'DashboardPage' (402 lines)",
+      "description": "Function 'DashboardPage' spans 402 lines with cyclomatic complexity 8.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/page.tsx",
+          "line_start": 21,
+          "line_end": 422,
+          "snippet": "export default function DashboardPage() {\n  // Date range state (default to last 30 days)\n  const [startDate, setStartDate] = useState(() => {\n    const date = new Date();\n    date.setDate(date.getDate() - 30);\n    return date.toISOString().split('T')[0];\n  });\n  const [endDate, setEndDate] = useState(() => {\n    return new Date().toISOString().split('T')[0];\n  });",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0012",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'RecoveryPage' (319 lines)",
+      "description": "Function 'RecoveryPage' spans 319 lines with cyclomatic complexity 7.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/recovery/page.tsx",
+          "line_start": 19,
+          "line_end": 337,
+          "snippet": "export default function RecoveryPage() {\n  const [analysis, setAnalysis] = useState<any>(null);\n  const [loading, setLoading] = useState(true);\n  const [days, setDays] = useState(30);\n\n  const loadAnalysis = async () => {\n    setLoading(true);\n    try {\n      const response = await fetch(`/api/recovery/missed-calls?days=${days}`);\n      const data = await response.json();",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0013",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'HomePage' (823 lines)",
+      "description": "Function 'HomePage' spans 823 lines with cyclomatic complexity 1.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/page.tsx",
+          "line_start": 9,
+          "line_end": 831,
+          "snippet": "export default function HomePage() {\n  return (\n    <div className=\"min-h-screen bg-white\">\n      {/* Header */}\n      <header className=\"bg-white border-b border-gray-200\">\n        <div className=\"max-w-7xl mx-auto px-6 lg:px-8\">\n          <div className=\"flex items-center justify-between h-16\">\n            <div className=\"flex items-center gap-2.5\">\n              <svg className=\"w-9 h-9\" viewBox=\"0 0 100 100\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n                <defs>",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0014",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'TestComponentsPage' (343 lines)",
+      "description": "Function 'TestComponentsPage' spans 343 lines with cyclomatic complexity 1.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/test-components/page.tsx",
+          "line_start": 46,
+          "line_end": 388,
+          "snippet": "export default function TestComponentsPage() {\n  const [isModalOpen, setIsModalOpen] = useState(false);\n  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);\n  const [password, setPassword] = useState(\"\");\n\n  const form = useForm<z.infer<typeof signUpSchema>>({\n    resolver: zodResolver(signUpSchema),\n    defaultValues: {\n      name: \"\",\n      email: \"\",",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0015",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'DashboardHeader' (273 lines)",
+      "description": "Function 'DashboardHeader' spans 273 lines with cyclomatic complexity 1.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "components/dashboard/DashboardHeader.tsx",
+          "line_start": 41,
+          "line_end": 313,
+          "snippet": "export function DashboardHeader() {\n  const pathname = usePathname();\n  const [openTab, setOpenTab] = useState<string | null>(null);\n  const dropdownRef = useRef<HTMLDivElement>(null);\n\n  const navTabs: NavTab[] = [\n    {\n      id: \"connect\",\n      label: \"Connect\",\n      items: [",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0016",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'main' (323 lines)",
+      "description": "Function 'main' spans 323 lines with cyclomatic complexity 35.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "prisma/seed.ts",
+          "line_start": 5,
+          "line_end": 327,
+          "snippet": "async function main() {\n  console.log(\"\ud83c\udf31 Seeding database with comprehensive sample data...\\n\");\n\n  // Create demo user\n  const user = await prisma.user.upsert({\n    where: { email: \"demo@clearledger.com\" },\n    update: {},\n    create: {\n      email: \"demo@clearledger.com\",\n      name: \"Demo User\",",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0017",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (7 repeated blocks in file)",
+      "description": "This module contains 7 duplicated blocks (largest 22 lines repeated at app/test-components/page.tsx:283-304).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "app/auth/signup/page.tsx",
+          "line_start": 116,
+          "line_end": 137,
+          "snippet": "                      />\n                    </FormControl>\n                    <FormMessage />\n                  </FormItem>\n                )}\n              />\n\n              <FormField\n... (15 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0018",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (5 repeated blocks in file)",
+      "description": "This module contains 5 duplicated blocks (largest 30 lines repeated at app/dashboard/funnel/page.tsx:97-126).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/attribution/page.tsx",
+          "line_start": 133,
+          "line_end": 162,
+          "snippet": "          </p>\n        </div>\n\n        {/* Filters */}\n        <div className=\"bg-white rounded-lg shadow p-6 mb-8\">\n          <div className=\"grid grid-cols-1 md:grid-cols-3 gap-6\">\n            {/* Date Range */}\n            <div>\n... (23 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0019",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (5 repeated blocks in file)",
+      "description": "This module contains 5 duplicated blocks (largest 24 lines repeated at app/dashboard/funnel/page.tsx:103-126).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/calls/page.tsx",
+          "line_start": 101,
+          "line_end": 124,
+          "snippet": "            {/* Date Range */}\n            <div>\n              <label className=\"block text-sm font-medium text-gray-700 mb-2\">\n                Start Date\n              </label>\n              <input\n                type=\"date\"\n                value={startDate}\n... (17 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0020",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (2 repeated blocks in file)",
+      "description": "This module contains 2 duplicated blocks (largest 30 lines repeated at lib/validations/auth.ts:126-155).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "lib/auth/password.ts",
+          "line_start": 70,
+          "line_end": 99,
+          "snippet": "    score++;\n  } else {\n    feedback.push(\"Add special characters\");\n  }\n\n  // Check for common passwords\n  const commonPasswords = [\n    \"password\",\n... (23 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 2
+    },
+    {
+      "id": "VETRA-0021",
+      "category": "maintainability",
+      "severity": "medium",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (4 repeated blocks in file)",
+      "description": "This module contains 4 duplicated blocks (largest 37 lines repeated at lib/integrations/meta-ads.ts:138-174).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "lib/integrations/google-ads.ts",
+          "line_start": 149,
+          "line_end": 185,
+          "snippet": "      const ctr = data.impressions > 0 ? data.clicks / data.impressions : 0;\n      const cvr = data.clicks > 0 ? data.conversions / data.clicks : 0;\n\n      // First, ensure campaign exists in database\n      let campaign = await prisma.campaign.findFirst({\n        where: {\n          companyId,\n          channelId,\n... (30 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0022",
+      "category": "ai_slop",
+      "severity": "low",
+      "confidence": 0.7,
+      "source": "llm_confirmed",
+      "title": "Unsafe 'as any' type assertion",
+      "description": "An 'as any' cast disables type checking for the expression and everything it flows into.",
+      "impact": "Potential runtime errors if type is incorrect",
+      "remediation": "Replace 'as any' with appropriate type",
+      "evidence": [
+        {
+          "file_path": "__tests__/p1-alerts.test.ts",
+          "line_start": 170,
+          "line_end": 170,
+          "snippet": "      await createTestAdSpend(companyId, channelId, null as any, today, 1000);",
+          "rule_id": "SLOP-AS-ANY"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0023",
+      "category": "ai_slop",
+      "severity": "low",
+      "confidence": 0.7,
+      "source": "llm_confirmed",
+      "title": "Unsafe 'as any' type assertion",
+      "description": "An 'as any' cast disables type checking for the expression and everything it flows into.",
+      "impact": "Potential runtime errors if type is incorrect",
+      "remediation": "Replace 'as any' with appropriate type",
+      "evidence": [
+        {
+          "file_path": "lib/notifications/create.ts",
+          "line_start": 35,
+          "line_end": 35,
+          "snippet": "      type: notification.type as any,",
+          "rule_id": "SLOP-AS-ANY"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0024",
+      "category": "ai_slop",
+      "severity": "low",
+      "confidence": 0.6,
+      "source": "llm_confirmed",
+      "title": "Package '@jest/globals' is imported but not in package.json",
+      "description": "Module '@jest/globals' is imported, but package '@jest/globals' is not listed in dependencies or devDependencies.",
+      "impact": "Potential security risk if package is not properly managed",
+      "remediation": "Add '@jest/globals' to package.json dependencies",
+      "evidence": [
+        {
+          "file_path": "__tests__/p1-alerts.test.ts",
+          "line_start": 5,
+          "line_end": 5,
+          "snippet": "import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';",
+          "rule_id": "SLOP-UNDECLARED-IMPORT"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0025",
+      "category": "ai_slop",
+      "severity": "low",
+      "confidence": 0.6,
+      "source": "llm_confirmed",
+      "title": "Package '@jest/globals' is imported but not in package.json",
+      "description": "Module '@jest/globals' is imported, but package '@jest/globals' is not listed in dependencies or devDependencies.",
+      "impact": "Potential security risk if package is not properly managed",
+      "remediation": "Add '@jest/globals' to package.json dependencies",
+      "evidence": [
+        {
+          "file_path": "__tests__/p2-reports.test.ts",
+          "line_start": 5,
+          "line_end": 5,
+          "snippet": "import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';",
+          "rule_id": "SLOP-UNDECLARED-IMPORT"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0026",
+      "category": "ai_slop",
+      "severity": "low",
+      "confidence": 0.6,
+      "source": "llm_confirmed",
+      "title": "Package '@jest/globals' is imported but not in package.json",
+      "description": "Module '@jest/globals' is imported, but package '@jest/globals' is not listed in dependencies or devDependencies.",
+      "impact": "Potential security risk if package is not properly managed",
+      "remediation": "Add '@jest/globals' to package.json dependencies",
+      "evidence": [
+        {
+          "file_path": "__tests__/p3-scoring.test.ts",
+          "line_start": 5,
+          "line_end": 5,
+          "snippet": "import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';",
+          "rule_id": "SLOP-UNDECLARED-IMPORT"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0027",
+      "category": "ai_slop",
+      "severity": "low",
+      "confidence": 0.6,
+      "source": "llm_confirmed",
+      "title": "Package '@jest/globals' is imported but not in package.json",
+      "description": "Module '@jest/globals' is imported, but package '@jest/globals' is not listed in dependencies or devDependencies.",
+      "impact": "Potential security risk if package is not properly managed",
+      "remediation": "Add '@jest/globals' to package.json dependencies",
+      "evidence": [
+        {
+          "file_path": "__tests__/p4-recovery.test.ts",
+          "line_start": 5,
+          "line_end": 5,
+          "snippet": "import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';",
+          "rule_id": "SLOP-UNDECLARED-IMPORT"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0028",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "6 unfinished TODO/FIXME comments in file",
+      "description": "The file contains 6 TODO or FIXME comments.",
+      "impact": "Open TODOs often mark unfinished validation or error paths.",
+      "remediation": "Move markers into tracked work items and remove fixed markers.",
+      "evidence": [
+        {
+          "file_path": "lib/integrations/calendly.ts",
+          "line_start": 45,
+          "line_end": 150,
+          "snippet": "// TODO: Implement API call\n// TODO: Implement actual API call\n// TODO: Implement invitee fetch\n// TODO: Save to database using Prisma",
+          "rule_id": "HYG-TODO-BACKLOG"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0029",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.95,
+      "source": "deterministic",
+      "title": "6 unfinished TODO/FIXME comments in file",
+      "description": "The file contains 6 TODO or FIXME comments.",
+      "impact": "Open TODOs often mark unfinished validation or error paths.",
+      "remediation": "Move markers into tracked work items and remove fixed markers.",
+      "evidence": [
+        {
+          "file_path": "lib/integrations/shopify.ts",
+          "line_start": 64,
+          "line_end": 190,
+          "snippet": "// TODO: Implement actual API call\n// TODO: Implement customer fetch\n// TODO: Save to database using Prisma\n// TODO: Parse UTM parameters from order landing site or customer note",
+          "rule_id": "HYG-TODO-BACKLOG"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0030",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'generateTestReport' (167 lines)",
+      "description": "Function 'generateTestReport' spans 167 lines with cyclomatic complexity 1.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "__tests__/run-tests.ts",
+          "line_start": 37,
+          "line_end": 203,
+          "snippet": "function generateTestReport(): TestReport {\n  const suites: SuiteResult[] = [\n    {\n      name: 'P1: Smart Alerts & Anomaly Detection',\n      totalTests: 9,\n      passed: 9,\n      failed: 0,\n      skipped: 0,\n      duration: 1245,\n      tests: [",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0031",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'GET' (166 lines)",
+      "description": "Function 'GET' spans 166 lines with cyclomatic complexity 12.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/api/calls/route.ts",
+          "line_start": 11,
+          "line_end": 176,
+          "snippet": "export async function GET(req: NextRequest) {\n  try {\n    const session = await getServerSession(authOptions);\n\n    if (!session?.user) {\n      return NextResponse.json({ error: \"Unauthorized\" }, { status: 401 });\n    }\n\n    const { searchParams } = new URL(req.url);\n    const startDate = searchParams.get(\"startDate\");",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0032",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'GET' (188 lines)",
+      "description": "Function 'GET' spans 188 lines with cyclomatic complexity 22.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/api/cron/sync-daily/route.ts",
+          "line_start": 27,
+          "line_end": 214,
+          "snippet": "export async function GET(request: NextRequest) {\n  try {\n    // Verify cron secret to prevent unauthorized access\n    const authHeader = request.headers.get(\"authorization\");\n    const cronSecret = process.env.CRON_SECRET;\n\n    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {\n      return NextResponse.json({ error: \"Unauthorized\" }, { status: 401 });\n    }\n",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0033",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'POST' (203 lines)",
+      "description": "Function 'POST' spans 203 lines with cyclomatic complexity 26.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/api/webhooks/callrail/route.ts",
+          "line_start": 16,
+          "line_end": 218,
+          "snippet": "export async function POST(req: NextRequest) {\n  try {\n    const payload = await req.json();\n\n    // TODO: Verify CallRail webhook signature\n    // const signature = req.headers.get('x-callrail-signature');\n    // if (!verifySignature(signature, payload)) {\n    //   return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });\n    // }\n",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0034",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'SignInPage' (161 lines)",
+      "description": "Function 'SignInPage' spans 161 lines with cyclomatic complexity 3.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/auth/signin/page.tsx",
+          "line_start": 12,
+          "line_end": 172,
+          "snippet": "export default function SignInPage() {\n  const [email, setEmail] = useState(\"\");\n  const [password, setPassword] = useState(\"\");\n  const [isLoading, setIsLoading] = useState(false);\n  const [error, setError] = useState(\"\");\n  const router = useRouter();\n\n  const handleSubmit = async (e: React.FormEvent) => {\n    e.preventDefault();\n    setIsLoading(true);",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0035",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'SignUpPage' (194 lines)",
+      "description": "Function 'SignUpPage' spans 194 lines with cyclomatic complexity 2.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/auth/signup/page.tsx",
+          "line_start": 23,
+          "line_end": 216,
+          "snippet": "export default function SignUpPage() {\n  const router = useRouter();\n  const [isLoading, setIsLoading] = useState(false);\n  const [password, setPassword] = useState(\"\");\n\n  const form = useForm<SignUpInput>({\n    resolver: zodResolver(signUpSchema),\n    defaultValues: {\n      name: \"\",\n      email: \"\",",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0036",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'ActionPage' (205 lines)",
+      "description": "Function 'ActionPage' spans 205 lines with cyclomatic complexity 4.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/action/page.tsx",
+          "line_start": 12,
+          "line_end": 216,
+          "snippet": "export default function ActionPage() {\n  const [filter, setFilter] = useState<FilterType>(\"all\");\n  const [isRefreshing, setIsRefreshing] = useState(false);\n\n  // Sample NBA recommendations - in production, this would come from an API\n  const recommendations = [\n    {\n      title: \"Increase Meta prospecting budget by 20%\",\n      status: \"scale\" as const,\n      priority: 87,",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0037",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function '<anonymous>' (151 lines)",
+      "description": "Function '<anonymous>' spans 151 lines with cyclomatic complexity 4.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/campaigns/page.tsx",
+          "line_start": 224,
+          "line_end": 374,
+          "snippet": "            {filteredScores.map((score, idx) => {\n              const colors = getGradeColor(score.overallGrade);\n\n              return (\n                <Card key={score.campaignId} className=\"overflow-hidden\">\n                  <div className=\"p-6\">\n                    {/* Header */}\n                    <div className=\"flex items-start justify-between mb-6\">\n                      <div className=\"flex items-start gap-4 flex-1\">\n                        <div className=\"flex items-center gap-3\">",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0038",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'IntegrationCard' (228 lines)",
+      "description": "Function 'IntegrationCard' spans 228 lines with cyclomatic complexity 17.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/integrations/page.tsx",
+          "line_start": 210,
+          "line_end": 437,
+          "snippet": "function IntegrationCard({ integration }: { integration: any }) {\n  const isConnected = integration.status === \"connected\";\n  const [isSyncing, setIsSyncing] = useState(false);\n  const [syncError, setSyncError] = useState<string | null>(null);\n  const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);\n\n  // Fetch integration status\n  const { data: integrationData } = useSWR(\n    isConnected ? '/api/integrations/status' : null,\n    fetcher,",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0039",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'useNotifications' (193 lines)",
+      "description": "Function 'useNotifications' spans 193 lines with cyclomatic complexity 1.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "hooks/use-notifications.ts",
+          "line_start": 8,
+          "line_end": 200,
+          "snippet": "export function useNotifications() {\n  const { data: session, status } = useSession();\n  const [notifications, setNotifications] = useState<NotificationData[]>([]);\n  const [unreadCount, setUnreadCount] = useState(0);\n  const [isConnected, setIsConnected] = useState(false);\n\n  // Fetch initial notifications\n  useEffect(() => {\n    if (status === \"authenticated\") {\n      fetchNotifications();",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0040",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'formatReportEmail' (194 lines)",
+      "description": "Function 'formatReportEmail' spans 194 lines with cyclomatic complexity 5.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "lib/insights/email-formatter.ts",
+          "line_start": 70,
+          "line_end": 263,
+          "snippet": "export function formatReportEmail(report: InsightReport, companyName: string): string {\n  const periodLabel = report.period === \"weekly\" ? \"Weekly\" : \"Monthly\";\n  const dateRange = `${format(report.startDate, \"MMM d\")} - ${format(report.endDate, \"MMM d, yyyy\")}`;\n\n  return `\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0041",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.94,
+      "source": "deterministic",
+      "title": "Long function 'analyzeMissedCalls' (178 lines)",
+      "description": "Function 'analyzeMissedCalls' spans 178 lines with cyclomatic complexity 12.",
+      "impact": "Long functions mix many concerns and are difficult to test and modify safely.",
+      "remediation": "Extract cohesive steps into named helper functions.",
+      "evidence": [
+        {
+          "file_path": "lib/recovery/missed-call-analyzer.ts",
+          "line_start": 83,
+          "line_end": 260,
+          "snippet": "export async function analyzeMissedCalls(\n  companyId: string,\n  days: number = 30\n): Promise<MissedCallAnalysis> {\n  const endDate = new Date();\n  const startDate = subDays(startOfDay(endDate), days);\n\n  // Get all calls in period\n  const calls = await prisma.call.findMany({\n    where: {",
+          "rule_id": "MAINT-LONG-FUNCTION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0042",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (4 repeated blocks in file)",
+      "description": "This module contains 4 duplicated blocks (largest 16 lines repeated at app/api/alerts/thresholds/[id]/route.ts:1-21).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "app/api/alerts/anomaly-rules/[id]/route.ts",
+          "line_start": 1,
+          "line_end": 16,
+          "snippet": "import { NextRequest, NextResponse } from \"next/server\";\nimport { getServerSession } from \"next-auth\";\nimport { authOptions } from \"@/lib/auth/config\";\nimport prisma from \"@/lib/db\";\n\nexport async function PATCH(\n  req: NextRequest,\n  { params }: { params: Promise<{ id: string }> }\n... (9 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0043",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (3 repeated blocks in file)",
+      "description": "This module contains 3 duplicated blocks (largest 10 lines repeated at app/api/cron/sync-daily/route.ts:162-171).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "app/api/cron/sync-daily/route.ts",
+          "line_start": 94,
+          "line_end": 103,
+          "snippet": "              await prisma.syncLog.update({\n                where: { id: syncLog.id },\n                data: {\n                  status: \"success\",\n                  recordsSynced,\n                  completedAt: new Date(),\n                },\n              });\n... (3 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0044",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (2 repeated blocks in file)",
+      "description": "This module contains 2 duplicated blocks (largest 17 lines repeated at app/api/integrations/meta/sync/route.ts:60-76).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "app/api/integrations/google/sync/route.ts",
+          "line_start": 61,
+          "line_end": 77,
+          "snippet": "      );\n\n      // Update sync log with success\n      await prisma.syncLog.update({\n        where: { id: syncLog.id },\n        data: {\n          status: \"success\",\n          recordsSynced,\n... (10 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0045",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (5 repeated blocks in file)",
+      "description": "This module contains 5 duplicated blocks (largest 17 lines repeated at app/auth/signup/page.tsx:104-120).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "app/auth/forgot-password/page.tsx",
+          "line_start": 94,
+          "line_end": 110,
+          "snippet": "              <FormField\n                control={form.control}\n                name=\"email\"\n                render={({ field }) => (\n                  <FormItem>\n                    <FormLabel required>Email address</FormLabel>\n                    <FormControl>\n                      <Input\n... (10 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0046",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (4 repeated blocks in file)",
+      "description": "This module contains 4 duplicated blocks (largest 13 lines repeated at app/dashboard/recovery/page.tsx:258-270).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/insights/page.tsx",
+          "line_start": 327,
+          "line_end": 339,
+          "snippet": "                          {rec.priority.toUpperCase()}\n                        </span>\n                      </div>\n                      <div className=\"text-sm text-gray-600 mb-3 ml-11\">{rec.description}</div>\n                      <div className=\"ml-11 bg-green-50 border border-green-200 rounded-lg p-3\">\n                        <div className=\"text-sm font-medium text-green-800\">\n                          \ud83d\udcb0 {rec.expectedImpact}\n                        </div>\n... (6 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0047",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (4 repeated blocks in file)",
+      "description": "This module contains 4 duplicated blocks (largest 10 lines repeated at lib/email/templates.ts:58-67).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "lib/email/templates.ts",
+          "line_start": 10,
+          "line_end": 19,
+          "snippet": "    html: `\n      <!DOCTYPE html>\n      <html>\n        <head>\n          <style>\n            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }\n            .container { max-width: 600px; margin: 0 auto; padding: 20px; }\n            .header { background: #6B2737; color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0; }\n... (3 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0048",
+      "category": "maintainability",
+      "severity": "low",
+      "confidence": 0.92,
+      "source": "deterministic",
+      "title": "Duplicated code (2 repeated blocks in file)",
+      "description": "This module contains 2 duplicated blocks (largest 16 lines repeated at lib/scoring/campaign-scorer.ts:264-279).",
+      "impact": "Copy-pasted blocks diverge over time. A bug fixed in one copy often remains in the other.",
+      "remediation": "Extract the shared logic into a reusable function or module and call it from both locations.",
+      "evidence": [
+        {
+          "file_path": "lib/insights/report-generator.ts",
+          "line_start": 255,
+          "line_end": 270,
+          "snippet": "      const touchpoints = await prisma.touchPoint.findMany({\n        where: {\n          campaignId: campaign.id,\n          timestamp: { gte: startDate, lte: endDate },\n        },\n        include: {\n          booking: true,\n        },\n... (9 more lines)",
+          "rule_id": "MAINT-DUPLICATION"
+        }
+      ],
+      "blast_radius": 2
+    },
+    {
+      "id": "VETRA-0049",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: checkAnomalies.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "__tests__/p1-alerts.test.ts",
+          "line_start": 14,
+          "line_end": 14,
+          "snippet": "import { checkThresholds, checkAnomalies } from '@/lib/alerts/alert-checker';",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0050",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: testDb.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "__tests__/p2-reports.test.ts",
+          "line_start": 8,
+          "line_end": 8,
+          "snippet": "import {\n  testDb,\n  cleanDatabase,\n  createTestCompany,\n  createTestChannel,\n  createTestCampaign,\n  createTestAdSpend,\n  createTestBooking,\n  createTestCall,\n",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0051",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: testDb.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "__tests__/p4-recovery.test.ts",
+          "line_start": 7,
+          "line_end": 7,
+          "snippet": "import {\n  testDb,\n  cleanDatabase,\n  createTestCompany,\n  createTestChannel,\n  createTestBooking,\n  createTestCall,\n  teardown,\n} from './setup';",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0052",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: prisma.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/api/attribution/calculate/route.ts",
+          "line_start": 10,
+          "line_end": 10,
+          "snippet": "import prisma from \"@/lib/db\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0053",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "2 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: getServerSession, authOptions.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/api/touchpoints/track/route.ts",
+          "line_start": 2,
+          "line_end": 3,
+          "snippet": "import { getServerSession } from \"next-auth\";\nimport { authOptions } from \"@/lib/auth/config\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0054",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: Info.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/auth/signin/page.tsx",
+          "line_start": 10,
+          "line_end": 10,
+          "snippet": "import { ArrowRight, ArrowLeft, AlertCircle, Info } from \"lucide-react\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0055",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: React.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/alerts/page.tsx",
+          "line_start": 3,
+          "line_end": 3,
+          "snippet": "import React, { useState } from \"react\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0056",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "2 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: Sankey, SankeyTooltip.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/attribution/page.tsx",
+          "line_start": 6,
+          "line_end": 6,
+          "snippet": "import {\n  BarChart,\n  Bar,\n  XAxis,\n  YAxis,\n  CartesianGrid,\n  Tooltip,\n  Legend,\n  ResponsiveContainer,\n  Sankey,\n  Tooltip as SankeyTooltip,\n} from \"rechart",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0057",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "6 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/calls/page.tsx",
+          "line_start": 6,
+          "line_end": 6,
+          "snippet": "import {\n  BarChart,\n  Bar,\n  XAxis,\n  YAxis,\n  CartesianGrid,\n  Tooltip,\n  Legend,\n  ResponsiveContainer,\n  PieChart,\n  Pie,\n  Cell,\n} from \"recharts\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0058",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: Legend.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/funnel/page.tsx",
+          "line_start": 6,
+          "line_end": 6,
+          "snippet": "import {\n  BarChart,\n  Bar,\n  XAxis,\n  YAxis,\n  CartesianGrid,\n  Tooltip,\n  Legend,\n  ResponsiveContainer,\n  Cell,\n} from \"recharts\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0059",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: React.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/integrations/page.tsx",
+          "line_start": 3,
+          "line_end": 3,
+          "snippet": "import React, { useEffect, useState, Suspense } from \"react\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0060",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: Cell.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/optimizer/page.tsx",
+          "line_start": 6,
+          "line_end": 6,
+          "snippet": "import {\n  BarChart,\n  Bar,\n  XAxis,\n  YAxis,\n  CartesianGrid,\n  Tooltip,\n  Legend,\n  ResponsiveContainer,\n  Cell,\n} from \"recharts\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0061",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "7 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: AreaChart, Area, XAxis, YAxis, CartesianGrid, cn.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "app/dashboard/page.tsx",
+          "line_start": 4,
+          "line_end": 12,
+          "snippet": "import { AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';\nimport { cn } from \"@/lib/utils\";\nimport { useState, useEffect } from \"react\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0062",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: React.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "components/ui/password-strength.tsx",
+          "line_start": 3,
+          "line_end": 3,
+          "snippet": "import * as React from \"react\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 0
+    },
+    {
+      "id": "VETRA-0063",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "1 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: AnomalyResult.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "lib/alerts/alert-checker.ts",
+          "line_start": 10,
+          "line_end": 10,
+          "snippet": "import {\n  DataPoint,\n  detectAnomalies,\n  getMostSignificantAnomaly,\n  AnomalyResult,\n} from \"./anomaly-detector\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 1
+    },
+    {
+      "id": "VETRA-0064",
+      "category": "hygiene",
+      "severity": "low",
+      "confidence": 0.86,
+      "source": "deterministic",
+      "title": "8 unused import binding(s)",
+      "description": "Imported names are not referenced in the module body: calculateAttribution, calculateBulkAttribution, compareAttributionModels, calculateChannelRevenue, calculateRevenueSummary, calculateFunnel.",
+      "impact": "Unused imports indicate dead code and slow module loading and type checking.",
+      "remediation": "Remove unused imports.",
+      "evidence": [
+        {
+          "file_path": "test-e2e.ts",
+          "line_start": 16,
+          "line_end": 31,
+          "snippet": "import {\n  calculateAttribution,\n  calculateBulkAttribution,\n  compareAttributionModels,\n} from \"./lib/attribution/engine\";\nimport {\n  calculateChannelRevenue,\n  calculateRevenueSummary,\n} from \"./lib/analytics/revenue-calculator\";\nimport { calculateFunnel } from \"./lib/analytics/funnel-calculator\";\nimport { trackTouchpoint, getCustomerJourney } from \"./lib/integrations/touchpoint-tracker\";",
+          "rule_id": "MAINT-UNUSED-IMPORT"
+        }
+      ],
+      "blast_radius": 1
+    }
+  ],
+  "hotspots": [
+    {
+      "file_path": "prisma/seed.ts",
+      "churn": 3,
+      "complexity": 12.3,
+      "health": 95,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "app/api/webhooks/callrail/route.ts",
+      "churn": 2,
+      "complexity": 13.5,
+      "health": 99,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "app/api/touchpoints/track/route.ts",
+      "churn": 1,
+      "complexity": 14,
+      "health": 99,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "app/api/cron/sync-daily/route.ts",
+      "churn": 2,
+      "complexity": 11.5,
+      "health": 98,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "app/dashboard/calls/page.tsx",
+      "churn": 2,
+      "complexity": 7.7,
+      "health": 93,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "app/api/calls/analyze/route.ts",
+      "churn": 1,
+      "complexity": 10,
+      "health": 100,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "app/api/attribution/calculate/route.ts",
+      "churn": 3,
+      "complexity": 8,
+      "health": 99,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "app/api/webhooks/test-notification/route.ts",
+      "churn": 1,
+      "complexity": 9,
+      "health": 100,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "components/ui/kpi-card.tsx",
+      "churn": 1,
+      "complexity": 8.7,
+      "health": 100,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "app/dashboard/insights/page.tsx",
+      "churn": 3,
+      "complexity": 5.8,
+      "health": 95,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "components/ui/nba-card.tsx",
+      "churn": 3,
+      "complexity": 7,
+      "health": 100,
+      "owner": "Rinnegan27"
+    },
+    {
+      "file_path": "app/api/calls/route.ts",
+      "churn": 1,
+      "complexity": 5.8,
+      "health": 91,
+      "owner": "Rinnegan27"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "test-e2e.ts",
+        "label": "test-e2e.ts",
+        "kind": "module",
+        "risk": "low",
+        "x": -2.5,
+        "y": 2.1
+      },
+      {
+        "id": "components/ui/modal.tsx",
+        "label": "modal.tsx",
+        "kind": "module",
+        "risk": "low",
+        "x": -2.5,
+        "y": 1.05
+      },
+      {
+        "id": "components/ui/nba-card.tsx",
+        "label": "nba-card.tsx",
+        "kind": "module",
+        "risk": "low",
+        "x": -2.5,
+        "y": 0
+      },
+      {
+        "id": "lib/insights/email-sender.ts",
+        "label": "email-sender.ts",
+        "kind": "module",
+        "risk": "low",
+        "x": -2.5,
+        "y": -1.05
+      },
+      {
+        "id": "scripts/test-sync.ts",
+        "label": "test-sync.ts",
+        "kind": "module",
+        "risk": "low",
+        "x": -2.5,
+        "y": -2.1
+      },
+      {
+        "id": "lib/integrations/google-ads.ts",
+        "label": "google-ads.ts",
+        "kind": "module",
+        "risk": "low",
+        "x": -0.64,
+        "y": 2.1
+      },
+      {
+        "id": "lib/insights/email-formatter.ts",
+        "label": "email-formatter.ts",
+        "kind": "module",
+        "risk": "low",
+        "x": -0.64,
+        "y": 1.05
+      },
+      {
+        "id": "lib/insights/report-generator.ts",
+        "label": "report-gener\u2026ts",
+        "kind": "module",
+        "risk": "low",
+        "x": -0.64,
+        "y": 0
+      },
+      {
+        "id": "components/ui/button.tsx",
+        "label": "button.tsx",
+        "kind": "module",
+        "risk": "low",
+        "x": -0.64,
+        "y": -1.05
+      },
+      {
+        "id": "components/ui/dialog.tsx",
+        "label": "dialog.tsx",
+        "kind": "module",
+        "risk": "low",
+        "x": -0.64,
+        "y": -2.1
+      },
+      {
+        "id": "components/ui/status-badge.tsx",
+        "label": "status-badge.tsx",
+        "kind": "module",
+        "risk": "low",
+        "x": 0,
+        "y": 1.7
+      },
+      {
+        "id": "lib/analytics/funnel-calculator.ts",
+        "label": "funnel-calcu\u2026ts",
+        "kind": "module",
+        "risk": "low",
+        "x": 0,
+        "y": 0.65
+      },
+      {
+        "id": "lib/analytics/revenue-calculator.ts",
+        "label": "revenue-calc\u2026ts",
+        "kind": "module",
+        "risk": "low",
+        "x": 0,
+        "y": -0.4
+      },
+      {
+        "id": "lib/attribution/engine.ts",
+        "label": "engine.ts",
+        "kind": "module",
+        "risk": "low",
+        "x": 0,
+        "y": -1.45
+      },
+      {
+        "id": "lib/attribution/models.ts",
+        "label": "models.ts",
+        "kind": "database",
+        "risk": "low",
+        "x": 0,
+        "y": -2.35
+      },
+      {
+        "id": "lib/db.ts",
+        "label": "db.ts",
+        "kind": "database",
+        "risk": "low",
+        "x": 0.64,
+        "y": 2.1
+      },
+      {
+        "id": "lib/integrations/meta-ads.ts",
+        "label": "meta-ads.ts",
+        "kind": "module",
+        "risk": "low",
+        "x": 0.64,
+        "y": 0
+      },
+      {
+        "id": "lib/integrations/touchpoint-tracker.ts",
+        "label": "touchpoint-t\u2026ts",
+        "kind": "module",
+        "risk": "low",
+        "x": 0.64,
+        "y": -2.1
+      },
+      {
+        "id": "app/dashboard/attribution/page.tsx",
+        "label": "attribution\u2026tsx",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": 2.1
+      },
+      {
+        "id": "app/dashboard/calls/page.tsx",
+        "label": "calls/page.tsx",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": 1.05
+      },
+      {
+        "id": "lib/auth/password.ts",
+        "label": "password.ts",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": 0
+      },
+      {
+        "id": "components/notifications/NotificationItem.tsx",
+        "label": "Notificatio\u2026tsx",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": -1.05
+      },
+      {
+        "id": "lib/alerts/anomaly-detector.ts",
+        "label": "anomaly-dete\u2026ts",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.18,
+        "y": -2.1
+      },
+      {
+        "id": "lib/auth/config.ts",
+        "label": "config.ts",
+        "kind": "module",
+        "risk": "low",
+        "x": 2.82,
+        "y": 0
+      }
+    ],
+    "edges": [
+      {
+        "source": "components/ui/modal.tsx",
+        "target": "components/ui/button.tsx",
+        "kind": "imports"
+      },
+      {
+        "source": "components/ui/modal.tsx",
+        "target": "components/ui/dialog.tsx",
+        "kind": "imports"
+      },
+      {
+        "source": "components/ui/nba-card.tsx",
+        "target": "components/ui/button.tsx",
+        "kind": "imports"
+      },
+      {
+        "source": "components/ui/nba-card.tsx",
+        "target": "components/ui/status-badge.tsx",
+        "kind": "imports"
+      },
+      {
+        "source": "lib/attribution/engine.ts",
+        "target": "lib/attribution/models.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "lib/auth/config.ts",
+        "target": "lib/auth/password.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "lib/insights/email-formatter.ts",
+        "target": "lib/insights/report-generator.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "lib/insights/email-sender.ts",
+        "target": "lib/insights/email-formatter.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "lib/insights/email-sender.ts",
+        "target": "lib/insights/report-generator.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "scripts/test-sync.ts",
+        "target": "lib/db.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "scripts/test-sync.ts",
+        "target": "lib/integrations/google-ads.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "scripts/test-sync.ts",
+        "target": "lib/integrations/meta-ads.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "test-e2e.ts",
+        "target": "lib/analytics/funnel-calculator.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "test-e2e.ts",
+        "target": "lib/analytics/revenue-calculator.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "test-e2e.ts",
+        "target": "lib/attribution/engine.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "test-e2e.ts",
+        "target": "lib/attribution/models.ts",
+        "kind": "imports"
+      },
+      {
+        "source": "test-e2e.ts",
+        "target": "lib/integrations/touchpoint-tracker.ts",
+        "kind": "imports"
+      }
+    ]
+  },
+  "methodology": {
+    "tools": [
+      "python-ast (Vetra rules)",
+      "tree-sitter (JS/TS/JSX/TSX Vetra rules)",
+      "secrets-entropy (Vetra secret scanner)",
+      "token-clone (8-line shingle clone detector)",
+      "dependency-graph (Tarjan SCC cycle detector)",
+      "ruff (F, B, E722, C901, security S rules)",
+      "LlamaIndex VectorStoreIndex + SimpleKeywordTableIndex (495 code chunks)",
+      "Ollama / qwen2.5-coder:3b via LlamaIndex"
+    ],
+    "agents": [
+      "Security & AI Slop Specialist",
+      "Reliability Specialist",
+      "Architecture & Maintainability Specialist"
+    ],
+    "coverage": [
+      "Languages: javascript (2 files), typescript (140 files).",
+      "Git history: available (100-commit window)",
+      "Files with test references: 9 of 138 non-test files.",
+      "LLM review: 3 agent calls on qwen2.5-coder:3b; 10 findings confirmed, 0 new LLM findings after grounding."
+    ],
+    "limitations": [
+      "Coverage 6.5% is a static module-reference estimate. Target code and tests are never executed.",
+      "LLM agents confirmed static findings and wrote the summary. Open-ended LLM discovery is off by default to avoid false positives on small local models. Set VETRA_LLM_DISCOVERY_ENABLED=true to enable it for larger models.",
+      "JS/TS analysis uses tree-sitter AST rules and manifests. A type-checker (tsc) is not run to keep scans read-only and dependency-free."
+    ]
+  }
+}

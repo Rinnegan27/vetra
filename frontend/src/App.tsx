@@ -199,6 +199,14 @@ const DEMO: Report = {
 
 const RISK_COLOR: Record<string, string> = { low: "#1f8a5b", medium: "#b7791f", high: "#d05a2c", critical: "#c0392b" };
 const SEV_COLOR: Record<string, string> = { critical: "#c0392b", high: "#d05a2c", medium: "#b7791f", low: "#1f8a5b", info: "#3b5cf6" };
+const HERO_SHOTS = [
+  { target: "dashboard", title: "Workspace dashboard", icon: LayoutDashboard, img: "/screenshots/dashboard-workspace.png", alt: "Vetra workspace dashboard with KPIs, quality gate, and dependency graph", label: "Open workspace dashboard" },
+  { target: "dashboard", title: "Findings & evidence", icon: FileSearch, img: "/screenshots/dashboard-findings.png", alt: "Vetra findings and evidence view", label: "Open findings and evidence in workspace" },
+  { target: "dashboard", title: "Dependency graph", icon: Network, img: "/screenshots/dashboard-graph.png", alt: "Vetra dependency graph and blast radius view", label: "Open the dependency graph in workspace" },
+  { target: "report", title: "Audit report", icon: ShieldCheck, img: "/screenshots/report-summary.png", alt: "Vetra audit report summary and quality gate", label: "Open audit report" },
+  { target: "report", title: "Deal readiness", icon: FileText, img: "/screenshots/report-deal-readiness.png", alt: "Vetra deal readiness verdict, red flags, and 100-day plan", label: "Open the deal readiness report" },
+  { target: "report", title: "Scores & charts", icon: BarChart3, img: "/screenshots/report-charts.png", alt: "Vetra report category scores, hotspot map, and hotspot files", label: "Open report scores and charts" },
+] as const;
 const DEAL_VERDICT_LABEL: Record<string, string> = {
   proceed: "Proceed",
   proceed_with_conditions: "Proceed with conditions",
@@ -619,7 +627,13 @@ function LoginView({ onAuthenticated, reason }: { onAuthenticated: (user: AuthUs
 }
 
 export default function App() {
-  const [view, setView] = useState<View>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("print") ? "report" : "overview"));
+  const [view, setView] = useState<View>(() => {
+    if (typeof window === "undefined") return "overview";
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("print")) return "report";
+    if (params.has("scan")) return "dashboard";
+    return "overview";
+  });
   const [auth, setAuth] = useState<"checking" | "signed-out" | "signed-in">("checking");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [exportingPdf, setExportingPdf] = useState<boolean>(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("print"));
@@ -662,7 +676,10 @@ export default function App() {
       setRecentScans(scans);
       const running = scans.find((s) => s.status === "running" || s.status === "queued");
       if (running) setScan((prev) => prev ?? running);
-      const latestDone = scans.find((s) => s.status === "completed");
+      // Optional ?scan=<id> deep link selects one completed scan; otherwise use the latest one.
+      const requestedScanId = new URLSearchParams(window.location.search).get("scan");
+      const requestedDone = requestedScanId ? scans.find((s) => s.id === requestedScanId && s.status === "completed") : undefined;
+      const latestDone = requestedDone || scans.find((s) => s.status === "completed");
       if (latestDone) {
         try {
           const rep = await getReport(latestDone.id);
@@ -1022,25 +1039,26 @@ export default function App() {
               </div>
 
               <div className="hero-showcase" aria-label="Product preview">
-                {([
-                  { target: "dashboard", title: "Workspace dashboard", icon: LayoutDashboard, img: "/screenshots/dashboard-workspace.png", alt: "Vetra workspace dashboard with KPIs, quality gate, and dependency graph", label: "Open workspace dashboard" },
-                  { target: "dashboard", title: "Findings & evidence", icon: FileSearch, img: "/screenshots/dashboard-findings.png", alt: "Vetra findings and evidence view", label: "Open findings and evidence in workspace" },
-                  { target: "dashboard", title: "Dependency graph", icon: Network, img: "/screenshots/dashboard-graph.png", alt: "Vetra dependency graph and blast radius view", label: "Open the dependency graph in workspace" },
-                  { target: "report", title: "Audit report", icon: ShieldCheck, img: "/screenshots/report-summary.png", alt: "Vetra audit report summary and quality gate", label: "Open audit report" },
-                  { target: "report", title: "Deal readiness", icon: FileText, img: "/screenshots/report-deal-readiness.png", alt: "Vetra deal readiness verdict, red flags, and 100-day plan", label: "Open the deal readiness report" },
-                  { target: "report", title: "Scores & charts", icon: BarChart3, img: "/screenshots/report-charts.png", alt: "Vetra report category scores, hotspot map, and hotspot files", label: "Open report scores and charts" },
-                ] as const).map((shot) => {
-                  const Icon = shot.icon;
-                  return (
-                    <button type="button" className="shot-card" key={shot.title} onClick={() => goTo(shot.target)} aria-label={shot.label}>
-                      <div className="shot-bar">
-                        <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
-                        <span className="shot-title"><Icon size={13} strokeWidth={1.8} />{shot.title}</span>
+                <div className="hero-slider">
+                  <div className="hero-track">
+                    {[false, true].map((clone) => (
+                      <div className="hero-group" key={clone ? "clone" : "original"} aria-hidden={clone ? true : undefined}>
+                        {HERO_SHOTS.map((shot) => {
+                          const Icon = shot.icon;
+                          return (
+                            <button type="button" className="shot-card" key={shot.title} onClick={() => goTo(shot.target)} aria-label={shot.label} tabIndex={clone ? -1 : undefined}>
+                              <div className="shot-bar">
+                                <span className="shot-dots" aria-hidden="true"><i /><i /><i /></span>
+                                <span className="shot-title"><Icon size={13} strokeWidth={1.8} />{shot.title}</span>
+                              </div>
+                              <div className="shot-img-wrap"><img src={shot.img} alt={clone ? "" : shot.alt} /></div>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <div className="shot-img-wrap"><img src={shot.img} alt={shot.alt} /></div>
-                    </button>
-                  );
-                })}
+                    ))}
+                  </div>
+                </div>
               </div>
             </section>
 
