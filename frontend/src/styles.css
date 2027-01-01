@@ -1409,15 +1409,15 @@ button, input, select, textarea { font-family: var(--font-display); }
 .accent-light { color: #6b8fff; }
 mark.hl {
   color: #1f38c9;
-  background: linear-gradient(180deg, transparent 54%, rgba(59, 92, 246, 0.24) 54%);
-  padding: 1px 2px;
+  background: rgba(59, 92, 246, 0.16);
+  padding: 1px 4px;
   margin: 0 1px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 .outcome-card.featured mark.hl {
   color: #ffffff;
-  background: linear-gradient(180deg, transparent 54%, rgba(107, 143, 255, 0.5) 54%);
+  background: rgba(107, 143, 255, 0.32);
 }
 .cta-band .eyebrow::before { background: #6b8fff; }
 
