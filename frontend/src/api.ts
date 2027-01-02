@@ -159,3 +159,32 @@ export async function getReport(scanId: string): Promise<Report> {
   if (!response.ok) throw await readError(response, "Report is not ready yet.");
   return response.json();
 }
+
+export interface MergeabilitySide {
+  scan_id: string; repository?: string | null; commit_sha?: string | null;
+  files_scanned: number; lines_scanned: number;
+  health: number; slop: number; technical_debt_hours: number; findings: number;
+  languages: Record<string, number>; frameworks: string[]; dependencies_count: number;
+  fingerprint_version: string;
+}
+export interface MergeabilityDimension {
+  key: string; label: string; score: number; weight: number; weighted: number; detail: string;
+}
+export interface MergeabilityReport {
+  mergeability_score: number; grade: "A" | "B" | "C" | "D" | "E"; verdict: string; verdict_label: string; headline: string;
+  source: MergeabilitySide; target: MergeabilitySide;
+  dimensions: MergeabilityDimension[];
+  shared: { languages: string[]; frameworks: string[]; dependencies: string[]; python_dependencies: string[]; js_dependencies: string[]; top_level_dirs: string[] };
+  conflicts: { path_collisions: string[]; collision_count: number; compared_paths: number; collision_ratio_pct: number };
+  effort: { engineer_weeks_low: number; engineer_weeks_high: number; basis: string };
+  strengths: string[]; risks: string[]; recommendations: string[];
+  dimension_weights: Record<string, number>; methodology: string[]; limitations: string[];
+  fingerprints_complete: boolean;
+}
+
+export async function getMergeability(sourceScanId: string, targetScanId: string): Promise<MergeabilityReport> {
+  const query = new URLSearchParams({ source: sourceScanId, target: targetScanId });
+  const response = await fetch(`${API_BASE}/scans/mergeability/compare?${query.toString()}`);
+  if (!response.ok) throw await readError(response, "Could not compare these scans.");
+  return response.json();
+}

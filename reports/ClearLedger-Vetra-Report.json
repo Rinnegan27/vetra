@@ -1,12 +1,12 @@
 {
   "report_schema_version": "1.2",
   "scan": {
-    "scan_id": "8fecff6f-e5af-4b50-ba71-a7f43b95a4de",
+    "scan_id": "1274aad9-db5b-49f8-be32-868cb3918a6e",
     "source_type": "github",
     "repository": "github.com/Rinnegan27/ClearLedger",
     "commit_sha": "92b429042d0f",
-    "scanned_at": "2027-01-01T23:39:35.687252Z",
-    "duration_seconds": 61,
+    "scanned_at": "2027-01-02T01:16:58.881729Z",
+    "duration_seconds": 33,
     "files_scanned": 142,
     "lines_scanned": 21939
   },
@@ -104,7 +104,7 @@
     }
   ],
   "summary": {
-    "executive_summary": "The audit highlights several maintainability issues, including long functions and duplicated code, which need immediate attention. Overall health is 72/100, and AI code risk is low at 18/100.",
+    "executive_summary": "The audit identifies several maintainability issues, including long functions and duplicated code, which need immediate attention. Overall health is 72/100, and AI code risk is low at 18/100.",
     "key_risks": [
       "Maintainability issues",
       "Long functions and duplicated code",
@@ -154,7 +154,7 @@
         "category": "maintainability",
         "treatment": "Price adjustment or 100-day plan",
         "reference": "app/dashboard/alerts/page.tsx:26",
-        "why": "Function is too long, consider refactoring"
+        "why": "Function is complex and hard to maintain"
       },
       {
         "title": "Empty catch block swallows errors",
@@ -170,7 +170,7 @@
         "category": "ai_slop",
         "treatment": "Reps and warranties / escrow",
         "reference": "prisma.config.ts:4",
-        "why": "Potential security risk if environment variables are not properly managed"
+        "why": "Potential security risk if not properly managed"
       }
     ],
     "plan_100_days": [
@@ -178,7 +178,7 @@
         "phase": "Days 0\u201330",
         "focus": "Stabilize security and reliability",
         "actions": [
-          "Add error handling or logging (app/api/calls/route.ts:93)",
+          "Add try-catch block to handle errors (app/api/calls/route.ts:93)",
           "Add regression tests that reproduce each fixed error or security path."
         ]
       },
@@ -186,7 +186,7 @@
         "phase": "Days 31\u201360",
         "focus": "Reduce structural and maintainability risk",
         "actions": [
-          "Split the function into smaller, more manageable parts (app/dashboard/alerts/page.tsx:26)",
+          "Refactor into smaller, more focused functions (app/dashboard/alerts/page.tsx:26)",
           "Extract the shared logic into a reusable function or module and call it from both locations. (app/auth/signup/page.tsx:116)",
           "Add 'dotenv' to package.json dependencies (prisma.config.ts:4)"
         ]
@@ -233,8 +233,8 @@
       "source": "llm_confirmed",
       "title": "Long function 'AlertsPage' (436 lines)",
       "description": "Function 'AlertsPage' spans 436 lines with cyclomatic complexity 17.",
-      "impact": "Function is too long, consider refactoring",
-      "remediation": "Split the function into smaller, more manageable parts",
+      "impact": "Function is complex and hard to maintain",
+      "remediation": "Refactor into smaller, more focused functions",
       "evidence": [
         {
           "file_path": "app/dashboard/alerts/page.tsx",
@@ -255,7 +255,7 @@
       "title": "Empty catch block swallows errors",
       "description": "The catch block has no statements. Errors are discarded without logging or recovery.",
       "impact": "Data loss, potential security issues",
-      "remediation": "Add error handling or logging",
+      "remediation": "Add try-catch block to handle errors",
       "evidence": [
         {
           "file_path": "app/api/calls/route.ts",
@@ -275,7 +275,7 @@
       "source": "llm_confirmed",
       "title": "Package 'dotenv' is imported but not in package.json",
       "description": "Module 'dotenv/config' is imported, but package 'dotenv' is not listed in dependencies or devDependencies.",
-      "impact": "Potential security risk if environment variables are not properly managed",
+      "impact": "Potential security risk if not properly managed",
       "remediation": "Add 'dotenv' to package.json dependencies",
       "evidence": [
         {
@@ -296,7 +296,7 @@
       "source": "llm_confirmed",
       "title": "Package 'dotenv' is imported but not in package.json",
       "description": "Module 'dotenv' is imported, but package 'dotenv' is not listed in dependencies or devDependencies.",
-      "impact": "Potential security risk if environment variables are not properly managed",
+      "impact": "Potential security risk if not properly managed",
       "remediation": "Add 'dotenv' to package.json dependencies",
       "evidence": [
         {
@@ -674,7 +674,7 @@
       "source": "llm_confirmed",
       "title": "Unsafe 'as any' type assertion",
       "description": "An 'as any' cast disables type checking for the expression and everything it flows into.",
-      "impact": "Potential runtime errors if type is incorrect",
+      "impact": "Potential runtime errors",
       "remediation": "Replace 'as any' with appropriate type",
       "evidence": [
         {
@@ -695,7 +695,7 @@
       "source": "llm_confirmed",
       "title": "Unsafe 'as any' type assertion",
       "description": "An 'as any' cast disables type checking for the expression and everything it flows into.",
-      "impact": "Potential runtime errors if type is incorrect",
+      "impact": "Potential runtime errors",
       "remediation": "Replace 'as any' with appropriate type",
       "evidence": [
         {
@@ -716,7 +716,7 @@
       "source": "llm_confirmed",
       "title": "Package '@jest/globals' is imported but not in package.json",
       "description": "Module '@jest/globals' is imported, but package '@jest/globals' is not listed in dependencies or devDependencies.",
-      "impact": "Potential security risk if package is not properly managed",
+      "impact": "Potential security risk if not properly managed",
       "remediation": "Add '@jest/globals' to package.json dependencies",
       "evidence": [
         {
@@ -737,7 +737,7 @@
       "source": "llm_confirmed",
       "title": "Package '@jest/globals' is imported but not in package.json",
       "description": "Module '@jest/globals' is imported, but package '@jest/globals' is not listed in dependencies or devDependencies.",
-      "impact": "Potential security risk if package is not properly managed",
+      "impact": "Potential security risk if not properly managed",
       "remediation": "Add '@jest/globals' to package.json dependencies",
       "evidence": [
         {
@@ -758,7 +758,7 @@
       "source": "llm_confirmed",
       "title": "Package '@jest/globals' is imported but not in package.json",
       "description": "Module '@jest/globals' is imported, but package '@jest/globals' is not listed in dependencies or devDependencies.",
-      "impact": "Potential security risk if package is not properly managed",
+      "impact": "Potential security risk if not properly managed",
       "remediation": "Add '@jest/globals' to package.json dependencies",
       "evidence": [
         {
@@ -779,7 +779,7 @@
       "source": "llm_confirmed",
       "title": "Package '@jest/globals' is imported but not in package.json",
       "description": "Module '@jest/globals' is imported, but package '@jest/globals' is not listed in dependencies or devDependencies.",
-      "impact": "Potential security risk if package is not properly managed",
+      "impact": "Potential security risk if not properly managed",
       "remediation": "Add '@jest/globals' to package.json dependencies",
       "evidence": [
         {

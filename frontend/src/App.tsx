@@ -5,6 +5,7 @@ import {
   CartesianGrid,
   Cell,
   Pie,
+  PieChart as RechartsPieChart,
   ResponsiveContainer,
   Scatter,
   ScatterChart,
@@ -69,6 +70,7 @@ import {
   getAuthConfig,
   getLlmStatus,
   getMe,
+  getMergeability,
   getReport,
   getScan,
   listScans,
@@ -79,6 +81,7 @@ import {
   type GraphEdge,
   type GraphNode,
   type LlmStatus,
+  type MergeabilityReport,
   type Report,
   type ScanRecord,
   type SourceType,
@@ -230,6 +233,110 @@ function ratingIcon(area: string) {
   if (a.includes("maint")) return Wrench;
   if (a.includes("ai")) return Sparkles;
   return Gauge;
+}
+const SEVERITY_HOURS: Record<string, number> = { critical: 8, high: 4, medium: 2, low: 0.5, info: 0.25 };
+const RISK_MATRIX_BANDS = ["0", "1–2", "3–5", "6+"] as const;
+const RISK_MATRIX_ROWS = [
+  { key: "critical", label: "Critical" },
+  { key: "high", label: "High" },
+  { key: "medium", label: "Medium" },
+  { key: "low", label: "Low" },
+  { key: "info", label: "Info" },
+];
+function blastBand(radius: number): (typeof RISK_MATRIX_BANDS)[number] {
+  if (radius <= 0) return "0";
+  if (radius <= 2) return "1–2";
+  if (radius <= 5) return "3–5";
+  return "6+";
+}
+function debtByCategory(findings: Finding[], categories: Report["scores"]["categories"], totalHours: number) {
+  const raw: Record<string, number> = {};
+  for (const f of findings) raw[f.category] = (raw[f.category] || 0) + (SEVERITY_HOURS[f.severity] || 0.25);
+  const totalRaw = Object.values(raw).reduce((a, b) => a + b, 0);
+  const scale = totalRaw > 0 ? totalHours / totalRaw : 0;
+  return categories
+    .map((c) => ({ name: fmt(c.category), hours: Math.round((raw[c.category] || 0) * scale * 10) / 10, findings: c.findings, score: c.score }))
+    .filter((r) => r.hours > 0)
+    .sort((a, b) => b.hours - a.hours);
+}
+function blastExposure(findings: Finding[]) {
+  const counts: Record<string, number> = { "0": 0, "1–2": 0, "3–5": 0, "6+": 0 };
+  for (const f of findings) counts[blastBand(f.blast_radius)] += 1;
+  return RISK_MATRIX_BANDS.map((band) => ({ name: band, value: counts[band] }));
+}
+/** Risk matrix: severity rows against blast-radius columns. */
+function RiskMatrix({ findings }: { findings: Finding[] }) {
+  const counts: Record<string, number> = {};
+  for (const f of findings) {
+    const key = `${f.severity}|${blastBand(f.blast_radius)}`;
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  const max = Math.max(1, ...Object.values(counts));
+  return (
+    <div className="risk-matrix" role="img" aria-label="Risk matrix of findings by severity and blast radius">
+      <div className="rm-row rm-head">
+        <span className="rm-label">Severity</span>
+        {RISK_MATRIX_BANDS.map((band) => <span key={band} className="rm-col">{band}</span>)}
+      </div>
+      {RISK_MATRIX_ROWS.map((row) => (
+        <div className="rm-row" key={row.key}>
+          <span className="rm-label"><i className="legend-dot" style={{ background: SEV_COLOR[row.key] }} />{row.label}</span>
+          {RISK_MATRIX_BANDS.map((band) => {
+            const count = counts[`${row.key}|${band}`] || 0;
+            const level = count === 0 ? 0 : count / max > 0.66 ? 3 : count / max > 0.33 ? 2 : 1;
+            return <span key={band} className={`rm-cell rm-${level}`} title={`${count} ${row.label.toLowerCase()} findings with blast radius ${band} modules`}>{count}</span>;
+          })}
+        </div>
+      ))}
+      <p className="chart-note">Columns show how many connected modules a finding can affect. Darker cells hold more findings.</p>
+    </div>
+  );
+}
+/** Three board-level charts: risk matrix, debt by area, and blast-radius exposure. */
+function BoardRiskPanels({ findings, categories, totalHours }: { findings: Finding[]; categories: Report["scores"]["categories"]; totalHours: number }) {
+  const debt = debtByCategory(findings, categories, totalHours);
+  const exposure = blastExposure(findings);
+  const highBlast = findings.filter((f) => f.blast_radius >= 6).length;
+  return (
+    <>
+      <div className="panel panel-pad">
+        <div className="panel-head"><div><p className="label label-with-icon" style={{ margin: 0 }}><AlertTriangle size={13} strokeWidth={1.8} />Board risk view</p><h2 className="panel-title" style={{ marginTop: 8 }}>Risk matrix</h2><p className="panel-sub">Severity against blast radius. The bottom-right cells can stop a release or a deal.</p></div></div>
+        <RiskMatrix findings={findings} />
+      </div>
+      <div className="panel panel-pad">
+        <div className="panel-head"><div><p className="label label-with-icon" style={{ margin: 0 }}><CircleDollarSign size={13} strokeWidth={1.8} />Remediation effort</p><h2 className="panel-title" style={{ marginTop: 8 }}>Debt by area</h2><p className="panel-sub">Estimated engineering hours by category.</p></div></div>
+        <div style={{ height: 240, minWidth: 0 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={debt} layout="vertical" margin={{ left: 8, right: 20, top: 4, bottom: 0 }}>
+              <CartesianGrid stroke="rgba(29,29,27,0.06)" horizontal={false} />
+              <XAxis type="number" stroke="#8a8882" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="name" stroke="#5f5e5a" tickLine={false} axisLine={false} width={104} tick={{ fontSize: 11 }} />
+              <Tooltip cursor={{ fill: "rgba(29,29,27,0.03)" }} contentStyle={{ background: "#ffffff", border: "1px solid #e6e3dd", borderRadius: 10, color: "#1d1d1b", fontSize: 12 }} formatter={(v: number) => [`${v} h`, "Estimated effort"]} />
+              <Bar dataKey="hours" radius={[0, 6, 6, 0]} barSize={16}>
+                {debt.map((d) => <Cell key={d.name} fill={d.score >= 80 ? "#5a9a74" : d.score >= 65 ? "#7a8fa8" : "#d97757"} />)}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <p className="chart-note">Total technical debt: {totalHours} hours. Hours follow finding severity and scale to the reported total.</p>
+      </div>
+      <div className="panel panel-pad">
+        <div className="panel-head"><div><p className="label label-with-icon" style={{ margin: 0 }}><Radar size={13} strokeWidth={1.8} />Blast radius</p><h2 className="panel-title" style={{ marginTop: 8 }}>Exposure by radius</h2><p className="panel-sub">How many modules each finding can affect.</p></div></div>
+        <div style={{ height: 240, minWidth: 0 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={exposure} margin={{ left: -14, right: 12, top: 8, bottom: 0 }}>
+              <CartesianGrid stroke="rgba(29,29,27,0.06)" vertical={false} />
+              <XAxis dataKey="name" stroke="#8a8882" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+              <YAxis stroke="#8a8882" tickLine={false} axisLine={false} allowDecimals={false} tick={{ fontSize: 11 }} />
+              <Tooltip cursor={{ fill: "rgba(29,29,27,0.03)" }} contentStyle={{ background: "#ffffff", border: "1px solid #e6e3dd", borderRadius: 10, color: "#1d1d1b", fontSize: 12 }} formatter={(v: number) => [`${v} findings`, "Findings"]} />
+              <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={34} fill="#3b5cf6" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <p className="chart-note"><strong>{highBlast}</strong> findings can affect 6 or more modules. Columns are blast-radius bands in modules.</p>
+      </div>
+    </>
+  );
 }
 function nodeIdsForFinding(finding: Finding | null, nodes: GraphNode[]): string[] {
   if (!finding) return [];
@@ -656,6 +763,12 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string>("");
   const [selectedFindingId, setSelectedFindingId] = useState<string>(DEMO.findings[0].id);
+  const [mergeSourceId, setMergeSourceId] = useState<string>("");
+  const [mergeTargetId, setMergeTargetId] = useState<string>("");
+  const [mergeability, setMergeability] = useState<MergeabilityReport | null>(null);
+  const [mergeBusy, setMergeBusy] = useState<boolean>(false);
+  const [mergeError, setMergeError] = useState<string | null>(null);
+  const completedScans = useMemo(() => recentScans.filter((s) => s.status === "completed"), [recentScans]);
 
   const activeScan = scan && (scan.status === "queued" || scan.status === "running");
 
@@ -759,6 +872,44 @@ export default function App() {
     timer = setTimeout(tick, 900);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [scan?.id, scan?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Pick a default source/target pair from completed scans when two are available.
+  // The active scan becomes the source; the other codebase becomes the target.
+  const completedKey = completedScans.map((s) => s.id).join(",");
+  useEffect(() => {
+    if (completedScans.length < 2) return;
+    const ids = completedScans.map((s) => s.id);
+    const activeId = report.scan.scan_id;
+    const sourceId = ids.includes(activeId) ? activeId : null;
+    if (sourceId) {
+      setMergeSourceId(sourceId);
+      setMergeTargetId((prev) => (prev && ids.includes(prev) && prev !== sourceId ? prev : ids.find((id) => id !== sourceId) || ids[0]));
+    } else {
+      setMergeSourceId((prev) => (prev && ids.includes(prev) ? prev : ids[0]));
+      setMergeTargetId((prev) => (prev && ids.includes(prev) ? prev : ids[1]));
+    }
+  }, [completedKey, report.scan.scan_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fetch the mergeability comparison whenever the source or target changes.
+  useEffect(() => {
+    if (auth !== "signed-in" || !mergeSourceId || !mergeTargetId || mergeSourceId === mergeTargetId) {
+      setMergeability(null);
+      return;
+    }
+    let cancelled = false;
+    setMergeBusy(true);
+    setMergeError(null);
+    getMergeability(mergeSourceId, mergeTargetId)
+      .then((result) => { if (!cancelled) setMergeability(result); })
+      .catch((err) => {
+        if (!cancelled) {
+          setMergeability(null);
+          setMergeError(err instanceof Error ? err.message : "Could not compare these scans.");
+        }
+      })
+      .finally(() => { if (!cancelled) setMergeBusy(false); });
+    return () => { cancelled = true; };
+  }, [auth, mergeSourceId, mergeTargetId]);
 
   const selectedFinding = useMemo(() => report.findings.find((f) => f.id === selectedFindingId) || report.findings[0] || null, [report, selectedFindingId]);
   const nodes = report.graph.nodes as GraphNode[];
@@ -1483,12 +1634,12 @@ export default function App() {
                     <div className="donut-row">
                       <div style={{ width: "100%", maxWidth: 220, height: 210, justifySelf: "center" }}>
                         <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
+                          <RechartsPieChart>
                             <Pie data={donutData} dataKey="value" nameKey="name" innerRadius={62} outerRadius={92} paddingAngle={3} stroke="none">
                               {donutData.map((d, i) => <Cell key={d.name} fill={["#c45d4c", "#d97757", "#d2a24a", "#6b86b8", "#5a9a74", "#8a7a6a"][i % 6]} />)}
                             </Pie>
                             <Tooltip contentStyle={{ background: "#ffffff", border: "1px solid #e6e3dd", borderRadius: 10, color: "#1d1d1b" }} />
-                          </PieChart>
+                          </RechartsPieChart>
                         </ResponsiveContainer>
                       </div>
                       <div className="donut-legend">
@@ -1498,6 +1649,95 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+                </section>
+
+                <section className="board-grid" aria-label="Board risk view">
+                  <BoardRiskPanels findings={report.findings} categories={report.scores.categories} totalHours={report.scores.technical_debt_hours} />
+                </section>
+
+                <section className="panel panel-pad merge-panel" id="mergeability">
+                  <div className="panel-head">
+                    <div><p className="label label-with-icon" style={{ margin: 0 }}><GitBranch size={13} strokeWidth={1.8} />M&A Merge Assessment</p><h2 className="panel-title" style={{ marginTop: 8 }}>Codebase mergeability</h2><p className="panel-sub">Compare a source codebase with a target codebase. The analysis is read-only and never merges code.</p></div>
+                    {mergeability && <span className={`merge-grade grade-${mergeability.grade}`}>Grade {mergeability.grade}</span>}
+                  </div>
+                  {completedScans.length < 2 ? (
+                    <p className="chart-note">Complete two scans of different repositories to compare their mergeability.</p>
+                  ) : (
+                    <>
+                      <div className="merge-selects">
+                        <label className="field"><span>Source codebase</span>
+                          <select value={mergeSourceId} onChange={(e) => { const next = e.target.value; setMergeSourceId(next); if (next === mergeTargetId) { const other = completedScans.find((s) => s.id !== next); if (other) setMergeTargetId(other.id); } }}>
+                            {completedScans.map((s) => <option key={s.id} value={s.id}>{s.repository_url ? s.repository_url.replace(/^https?:\/\//, "") : `ZIP · ${s.id.slice(0, 8)}`}</option>)}
+                          </select>
+                        </label>
+                        <label className="field"><span>Target codebase</span>
+                          <select value={mergeTargetId} onChange={(e) => { const next = e.target.value; setMergeTargetId(next); if (next === mergeSourceId) { const other = completedScans.find((s) => s.id !== next); if (other) setMergeSourceId(other.id); } }}>
+                            {completedScans.map((s) => <option key={s.id} value={s.id}>{s.repository_url ? s.repository_url.replace(/^https?:\/\//, "") : `ZIP · ${s.id.slice(0, 8)}`}</option>)}
+                          </select>
+                        </label>
+                      </div>
+                      {mergeBusy && <p className="chart-note"><Loader2 size={12} strokeWidth={1.8} className="spin" /> Comparing codebases...</p>}
+                      {mergeError && <p className="error">{mergeError}</p>}
+                      {mergeability && !mergeBusy && (
+                        <div className="merge-result">
+                          <div className="merge-top">
+                            <div className="merge-score-card">
+                              <span className="label">Mergeability KPI</span>
+                              <div className="merge-score">{mergeability.mergeability_score}<span>/100</span></div>
+                              <span className="merge-score-sub">{mergeability.verdict_label}</span>
+                            </div>
+                            <div className="merge-summary">
+                              <h3>{mergeability.source.repository?.replace(/^https?:\/\//, "")} <span aria-hidden="true">→</span> {mergeability.target.repository?.replace(/^https?:\/\//, "")}</h3>
+                              <p>{mergeability.headline}</p>
+                              <div className="merge-meta">
+                                <span><strong>{mergeability.effort.engineer_weeks_low}–{mergeability.effort.engineer_weeks_high}</strong> engineer-weeks</span>
+                                <span><strong>{mergeability.conflicts.collision_count}</strong> path collisions</span>
+                                <span><strong>{mergeability.shared.dependencies.length}</strong> shared dependencies</span>
+                                <span><strong>{mergeability.source.files_scanned} + {mergeability.target.files_scanned}</strong> source files compared</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="merge-cols">
+                            <div className="merge-dims">
+                              {mergeability.dimensions.map((d) => (
+                                <div className="merge-dim" key={d.key}>
+                                  <div className="merge-dim-head">
+                                    <span className="merge-dim-label">{d.label}</span>
+                                    <span className="merge-dim-score">{d.score}/100 · weight {Math.round(d.weight * 100)}%</span>
+                                  </div>
+                                  <div className="merge-dim-bar"><span style={{ width: `${d.score}%`, background: d.score >= 80 ? "#1f8a5b" : d.score >= 55 ? "#3b5cf6" : d.score >= 35 ? "#b7791f" : "#c0392b" }} /></div>
+                                  <div className="merge-dim-detail">{d.detail}</div>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="merge-lists">
+                              {mergeability.strengths.length > 0 && <div><span className="label">Strengths</span><ul>{mergeability.strengths.map((s) => <li key={s}>{s}</li>)}</ul></div>}
+                              {mergeability.risks.length > 0 && <div><span className="label">Risks</span><ul>{mergeability.risks.map((s) => <li key={s}>{s}</li>)}</ul></div>}
+                              <div><span className="label">Recommendations</span><ul>{mergeability.recommendations.map((s) => <li key={s}>{s}</li>)}</ul></div>
+                            </div>
+                          </div>
+                          <div className="merge-shared">
+                            <span className="label">Shared dependencies</span>
+                            <div className="chip-row">
+                              {mergeability.shared.dependencies.length === 0
+                                ? <span className="chart-note">No shared dependency names.</span>
+                                : mergeability.shared.dependencies.slice(0, 24).map((dep) => <span className="chip" key={dep}>{dep}</span>)}
+                            </div>
+                          </div>
+                          {mergeability.conflicts.path_collisions.length > 0 && (
+                            <div className="merge-shared">
+                              <span className="label">Path collisions</span>
+                              <div className="chip-row">
+                                {mergeability.conflicts.path_collisions.slice(0, 16).map((p) => <span className="chip chip-warn" key={p}>{p}</span>)}
+                                {mergeability.conflicts.path_collisions.length > 16 && <span className="chart-note">+{mergeability.conflicts.path_collisions.length - 16} more</span>}
+                              </div>
+                            </div>
+                          )}
+                          <p className="chart-note">{mergeability.effort.basis} {mergeability.limitations[mergeability.limitations.length - 1]}</p>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </section>
 
                 <section className="panel panel-pad" id="workspace-findings" style={{ scrollMarginTop: 90 }}>
@@ -1687,6 +1927,13 @@ export default function App() {
                   <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.high }} />High</span>
                   <span className="legend"><span className="legend-dot" style={{ background: RISK_COLOR.critical }} />Critical</span>
                   <span className="legend"><span className="legend-dot" style={{ background: "#d97757" }} />Blast radius</span>
+                </div>
+              </div>
+
+              <div className="report-section">
+                <div className="section-kicker">Board risk view</div>
+                <div className="board-grid report-board">
+                  <BoardRiskPanels findings={report.findings} categories={report.scores.categories} totalHours={report.scores.technical_debt_hours} />
                 </div>
               </div>
 

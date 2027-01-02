@@ -15,6 +15,7 @@ from app.core.auth import require_user
 from app.core.config import settings
 from app.ingestion.source import IngestionError
 from app.schemas.scan import ScanCreateRequest, ScanEvent, ScanRecord
+from app.scoring.mergeability import compute_mergeability, fingerprint_from_report
 from app.services.scan_service import scan_service
 from app.storage.db import scan_store
 
@@ -38,6 +39,29 @@ def llm_status() -> dict:
         "configured_model": settings.llm_model,
         "budget_seconds": settings.llm_budget_seconds,
     }
+
+
+@router.get("/mergeability/compare")
+def compare_mergeability(source: str, target: str) -> dict:
+    """Compare two completed scans and return a mergeability score and analysis."""
+    if source == target:
+        raise HTTPException(status_code=400, detail="Select two different completed scans.")
+
+    sides: list[tuple[dict, dict]] = []
+    for scan_id in (source, target):
+        scan = scan_service.get_scan(scan_id)
+        if scan is None:
+            raise HTTPException(status_code=404, detail=f"Scan not found: {scan_id}")
+        if scan.status != "completed":
+            raise HTTPException(status_code=409, detail=f"Scan {scan_id} is not complete (status {scan.status}).")
+        path = scan_service.get_report_path(scan_id)
+        if path is None:
+            raise HTTPException(status_code=404, detail=f"Report file not found for scan {scan_id}.")
+        report = json.loads(path.read_text(encoding="utf-8"))
+        fingerprint = scan_service.load_merge_fingerprint(scan_id) or fingerprint_from_report(report)
+        sides.append((report, fingerprint))
+
+    return compute_mergeability(sides[0][0], sides[1][0], sides[0][1], sides[1][1])
 
 
 @router.post("", response_model=ScanRecord)

@@ -26,6 +26,7 @@ from app.ingestion.profile import profile_repository
 from app.ingestion.source import IngestionError, clone_repository, extract_zip_safe, validate_repo_url
 from app.schemas.scan import ScanCreateRequest, ScanRecord
 from app.scoring.builder import build_full_report, compute_scores
+from app.scoring.mergeability import build_fingerprint, save_fingerprint
 from app.storage.db import scan_store
 
 
@@ -38,7 +39,8 @@ class ScanService:
         self.upload_dir = self.data_dir / "uploads"
         self.report_dir = self.data_dir / "reports"
         self.workspace_dir = self.data_dir / "workspaces"
-        for d in (self.upload_dir, self.report_dir, self.workspace_dir):
+        self.fingerprint_dir = self.data_dir / "fingerprints"
+        for d in (self.upload_dir, self.report_dir, self.workspace_dir, self.fingerprint_dir):
             d.mkdir(parents=True, exist_ok=True)
         # Secrets and per-scan options stay in process memory only.
         self._options: dict[str, dict] = {}
@@ -100,6 +102,39 @@ class ScanService:
             return None
         path = Path(scan.report_path)
         return path if path.exists() else None
+
+    def save_merge_fingerprint(self, scan_id: str, scan: ScanRecord, commit_sha: str | None, profile) -> None:
+        """Persist a read-only repository fingerprint for mergeability analysis."""
+        try:
+            fingerprint = build_fingerprint(
+                scan_id=scan_id,
+                repository=scan.repository_url,
+                source_type=scan.source_type,
+                commit_sha=commit_sha,
+                files_scanned=profile.files_scanned,
+                lines_scanned=profile.lines_scanned,
+                source_files=[rel for _, rel in profile.source_files],
+                languages=profile.languages,
+                frameworks=profile.frameworks,
+                python_deps=profile.python_deps,
+                js_deps=profile.js_deps,
+                test_files=profile.test_files,
+                entry_points=profile.entry_points,
+            )
+            save_fingerprint(self.fingerprint_dir, scan_id, fingerprint)
+        except OSError:
+            # A fingerprint failure must not fail an otherwise complete audit.
+            pass
+
+    def load_merge_fingerprint(self, scan_id: str) -> dict | None:
+        """Return a saved repository fingerprint, or None when unavailable."""
+        path = self.fingerprint_dir / f"{scan_id}.json"
+        if not path.exists():
+            return None
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
 
     def _set_progress(self, scan_id: str, progress: int, stage: str, message: str) -> None:
         """Persist scan progress and stage."""
@@ -165,6 +200,9 @@ class ScanService:
                     duration_seconds=int(time.monotonic() - start_wall),
                 )
                 return
+
+            # Save a read-only fingerprint for the mergeability comparison.
+            self.save_merge_fingerprint(scan_id, scan, commit_sha, profile)
 
             self._set_progress(
                 scan_id, 24, "profiling",

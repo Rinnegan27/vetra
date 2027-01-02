@@ -5,8 +5,8 @@ All reports come from the Vetra backend, from GitHub HTTPS clones, and are read-
 
 | Repository | PDF | JSON | Scan ID | Commit |
 | --- | --- | --- | --- | --- |
-| `Rinnegan27/ClearLedger` | [ClearLedger-Vetra-Report.pdf](ClearLedger-Vetra-Report.pdf) | [ClearLedger-Vetra-Report.json](ClearLedger-Vetra-Report.json) | `8fecff6f-e5af-4b50-ba71-a7f43b95a4de` | `92b429042d` |
-| `Rinnegan27/acme-invoice-system` | [AcmeInvoiceSystem-Vetra-Report.pdf](AcmeInvoiceSystem-Vetra-Report.pdf) | [AcmeInvoiceSystem-Vetra-Report.json](AcmeInvoiceSystem-Vetra-Report.json) | `e5214c99-a201-461c-ab37-e16c021fd834` | `5355f53774` |
+| `Rinnegan27/ClearLedger` | [ClearLedger-Vetra-Report.pdf](ClearLedger-Vetra-Report.pdf) | [ClearLedger-Vetra-Report.json](ClearLedger-Vetra-Report.json) | `1274aad9-db5b-49f8-be32-868cb3918a6e` | `92b429042d` |
+| `Rinnegan27/acme-invoice-system` | [AcmeInvoiceSystem-Vetra-Report.pdf](AcmeInvoiceSystem-Vetra-Report.pdf) | [AcmeInvoiceSystem-Vetra-Report.json](AcmeInvoiceSystem-Vetra-Report.json) | `9eed6545-cd4e-463b-b3d7-0976f44d2e3d` | `5355f53774` |
 
 ## Key results
 
@@ -20,7 +20,24 @@ All reports come from the Vetra backend, from GitHub HTTPS clones, and are read-
 | Deal readiness verdict | Remediate before close | Proceed with conditions |
 | Deal risk score | 62 / 100 | 32 / 100 |
 | Red flags | 5 | 4 |
-| PDF pages | 24 | 14 |
+| PDF pages | 25 | 15 |
+
+## Mergeability analysis
+
+[Mergeability-ClearLedger-to-AcmeInvoiceSystem.md](Mergeability-ClearLedger-to-AcmeInvoiceSystem.md) and [Mergeability-ClearLedger-to-AcmeInvoiceSystem.json](Mergeability-ClearLedger-to-AcmeInvoiceSystem.json) compare the two codebases as source (ClearLedger) and target (acme-invoice-system).
+
+| Mergeability measure | Result |
+| --- | --- |
+| Mergeability KPI | 46 / 100 (grade D) |
+| Verdict | Run a joint integration program |
+| Path conflict safety | 100 / 100 (0 colliding paths) |
+| Shared tech stack | 1 / 100 (shared language: JavaScript, 2 files in each repo) |
+| Shared dependencies | 6 / 100 (0 shared package names of 40 + 18) |
+| Layout alignment | 40 / 100 (shared top-level folder: `scripts`) |
+| Combined code quality | 84 / 100 |
+| Planning estimate | 4.5–7.5 engineer-weeks |
+
+Run the same comparison in the workspace under **Codebase mergeability**, or call `GET /api/scans/mergeability/compare?source=<scan_id>&target=<scan_id>` with a signed-in session.
 
 ## Regenerate a report
 

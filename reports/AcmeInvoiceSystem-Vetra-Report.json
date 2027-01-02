@@ -1,12 +1,12 @@
 {
   "report_schema_version": "1.2",
   "scan": {
-    "scan_id": "e5214c99-a201-461c-ab37-e16c021fd834",
+    "scan_id": "9eed6545-cd4e-463b-b3d7-0976f44d2e3d",
     "source_type": "github",
     "repository": "github.com/Rinnegan27/acme-invoice-system",
     "commit_sha": "5355f5377459",
-    "scanned_at": "2027-01-01T23:39:36.080421Z",
-    "duration_seconds": 57,
+    "scanned_at": "2027-01-02T01:16:58.909171Z",
+    "duration_seconds": 36,
     "files_scanned": 107,
     "lines_scanned": 17318
   },
@@ -104,14 +104,14 @@
     }
   ],
   "summary": {
-    "executive_summary": "The software repository audit reveals a high level of maintainability issues, with several functions exceeding complexity thresholds and deeply nested control flows. Additionally, there is a potential SQL injection risk through string-based query construction. Overall health is 85/100, and AI code risk is low at 0/100.",
+    "executive_summary": "The software repository audit reveals a high level of maintainability issues, with functions exceeding complexity thresholds and deeply nested control flow. Additionally, there are potential SQL injection vulnerabilities, which pose a security risk. Overall health is 85/100, and AI code risk is low at 0/100.",
     "key_risks": [
       "Maintainability issues",
-      "SQL injection risk",
+      "SQL injection vulnerabilities",
       "Long functions and duplicated code"
     ],
     "fix_first": [
-      "Refactor functions exceeding complexity thresholds",
+      "Refactor functions to reduce complexity",
       "Implement input validation for SQL queries"
     ]
   },
@@ -162,7 +162,7 @@
         "category": "security",
         "treatment": "Pre-close verification",
         "reference": "invoice_automation/adapters/workbench_store.py:295",
-        "why": "Static analysis flagged this construct as a source of defects or maintenance cost."
+        "why": "Data could be modified without authorization"
       }
     ],
     "plan_100_days": [
@@ -170,7 +170,7 @@
         "phase": "Days 0\u201330",
         "focus": "Stabilize security and reliability",
         "actions": [
-          "Use parameterized queries or ORM (invoice_automation/adapters/workbench_store.py:295)",
+          "Use parameterized queries or ORM for database interactions (invoice_automation/adapters/workbench_store.py:295)",
           "Add regression tests that reproduce each fixed error or security path."
         ]
       },
@@ -245,8 +245,8 @@
       "source": "llm_confirmed",
       "title": "Possible SQL injection vector through string-based query construction",
       "description": "Possible SQL injection vector through string-based query construction (ruff S608).",
-      "impact": "Static analysis flagged this construct as a source of defects or maintenance cost.",
-      "remediation": "Use parameterized queries or ORM",
+      "impact": "Data could be modified without authorization",
+      "remediation": "Use parameterized queries or ORM for database interactions",
       "evidence": [
         {
           "file_path": "invoice_automation/adapters/workbench_store.py",

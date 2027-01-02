@@ -10,6 +10,8 @@ Vetra is a read-only repository auditor for Python, JavaScript, and TypeScript.
 - Detects security defects, exposed secrets, reliability bugs, maintainability debt, circular dependencies, duplication, and AI-generated code slop.
 - Reports a quality gate, A–E ratings, health and AI-risk scores, hotspots, evidence-backed findings with blast radius, and a file-level dependency graph (`report_schema_version: "1.2"`).
 - Adds a deal-readiness view for founders, investors, and acquirers: verdict, risk score, remediation cost range, red flags with deal treatment, a 100-day plan, and what the scan did not verify.
+- Adds a board risk view in the workspace and report: findings by category, a severity × blast-radius risk matrix, remediation hours by category, and blast-radius exposure. These answer the four C-suite questions: where is risk concentrated, how far can it spread, what will remediation cost, and what is the combined picture.
+- Adds a read-only codebase mergeability KPI between a source scan and a target scan: a 0–100 score with an A–E grade, five weighted dimensions, shared stack and dependencies, path collisions, a planning range in engineer-weeks, strengths, risks, and recommendations.
 - Grounds every LLM finding against a real file path and line number. Unverified LLM claims are discarded.
 
 ## Services
@@ -18,7 +20,7 @@ The landing page lists four services. Only Code Scan runs now.
 
 - **Code Scan** (available now): static analysis plus the local LLM review. Produces the live report.
 - **Executive Assessment** (by request): pre-deal report for readers without a technical team.
-- **M&A Merge Assessment** (by request): codebase interoperability and integration friction review.
+- **M&A Merge Assessment** (by request): codebase interoperability and integration friction review. The workspace includes a live mergeability comparison for two completed Code Scans.
 - **Plan of Action** (by request): priority, owner, effort, and re-scan plan.
 
 Each by-request engagement starts from a Code Scan.
@@ -147,7 +149,19 @@ To open a specific completed scan, add its scan ID: `http://127.0.0.1:5173/?scan
 
 ## Saved reports in this repository
 
-`reports/` keeps one PDF and one JSON report for each audited repository. See `reports/README.md` for the scan IDs, commit SHAs, and key scores.
+`reports/` keeps one PDF and one JSON report for each audited repository, plus the mergeability analysis for the ClearLedger → acme-invoice-system example. See `reports/README.md` for the scan IDs, commit SHAs, key scores, and mergeability results.
+
+## Mergeability comparison
+
+Open the workspace and scroll to **Codebase mergeability**. Select a source scan and a target scan from completed scans. The panel shows the KPI, grade, five dimension scores, shared dependencies, path collisions, planning estimate, strengths, risks, and recommendations.
+
+The same result comes from the authenticated API:
+
+```bash
+curl -b cookies.txt "http://127.0.0.1:8000/api/scans/mergeability/compare?source=<source_scan_id>&target=<target_scan_id>"
+```
+
+Each scan saves a read-only repository fingerprint in `backend/data/fingerprints/`. The comparison uses these fingerprints and the two saved reports. It never clones, merges, or edits either repository. Dependency checks compare package names only, not version pins.
 
 ## Tests
 
